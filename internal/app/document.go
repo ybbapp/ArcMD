@@ -7,11 +7,13 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"io"
 	"io/fs"
 	neturl "net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -739,6 +741,69 @@ func abs32Doc(v float32) float32 {
 	return v
 }
 
+func markdownBodyStartByte(md string) int {
+	if !strings.HasPrefix(md, "---\n") && !strings.HasPrefix(md, "---\r\n") {
+		return 0
+	}
+	nl := strings.IndexByte(md, '\n')
+	if nl < 0 {
+		return 0
+	}
+	end := nl + 1
+	for end < len(md) {
+		lineEnd := strings.IndexByte(md[end:], '\n')
+		var line string
+		if lineEnd >= 0 {
+			line = md[end : end+lineEnd+1]
+			end += lineEnd + 1
+		} else {
+			line = md[end:]
+			end = len(md)
+		}
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "---" || trimmed == "..." {
+			if strings.HasPrefix(md[end:], "\r\n") {
+				end += 2
+			} else if strings.HasPrefix(md[end:], "\n") {
+				end++
+			}
+			return end
+		}
+	}
+	return 0
+}
+
+func stepPastLineBreak(md string, at int) int {
+	for at < len(md) && (md[at] == ' ' || md[at] == '\t') {
+		at++
+	}
+	if strings.HasPrefix(md[at:], "\r\n") {
+		return at + 2
+	}
+	if at < len(md) && md[at] == '\n' {
+		return at + 1
+	}
+	return at
+}
+
+func advanceMarkdownPartOffset(md string, byteAt int, text string, afterContentLine bool) (partPos, nextByteAt int, nextAfterContent, ok bool) {
+	if text == "" {
+		if afterContentLine {
+			byteAt = stepPastLineBreak(md, byteAt)
+		}
+		if byteAt > len(md) {
+			return 0, byteAt, false, false
+		}
+		return byteAt, stepPastLineBreak(md, byteAt), false, true
+	}
+	pos := strings.Index(md[byteAt:], text)
+	if pos < 0 {
+		return 0, byteAt, afterContentLine, false
+	}
+	partPos = byteAt + pos
+	return partPos, partPos + len(text), true, true
+}
+
 func markdownBlockRuneOffset(doc *model.Document, md, blockID string) int {
 	if blockID == "" || md == "" || doc == nil {
 		return 0
@@ -767,16 +832,18 @@ func markdownBlockRuneOffset(doc *model.Document, md, blockID string) int {
 	if targetPart <= 0 {
 		return 0
 	}
-	byteAt := 0
+	byteAt := markdownBodyStartByte(md)
+	afterContent := false
 	for i := 0; i <= targetPart && i < len(parts); i++ {
-		pos := strings.Index(md[byteAt:], parts[i].Text)
-		if pos < 0 {
+		partPos, nextByteAt, nextAfter, ok := advanceMarkdownPartOffset(md, byteAt, parts[i].Text, afterContent)
+		if !ok {
 			continue
 		}
 		if i == targetPart {
-			return utf8.RuneCountInString(md[:byteAt+pos])
+			return utf8.RuneCountInString(md[:partPos])
 		}
-		byteAt += pos + len(parts[i].Text)
+		byteAt = nextByteAt
+		afterContent = nextAfter
 	}
 	return 0
 }
@@ -799,15 +866,16 @@ func markdownBlockAtRuneOffsetWithFirst(doc *model.Document, md string, targetRu
 	if len(parts) == 0 {
 		return "", true
 	}
-	byteAt := 0
+	byteAt := markdownBodyStartByte(md)
+	afterContent := false
 	chosen := parts[0].Block
 	beforeFirst := true
 	for i, p := range parts {
-		pos := strings.Index(md[byteAt:], p.Text)
-		if pos < 0 {
+		partPos, nextByteAt, nextAfter, ok := advanceMarkdownPartOffset(md, byteAt, p.Text, afterContent)
+		if !ok {
 			continue
 		}
-		startRune := utf8.RuneCountInString(md[:byteAt+pos])
+		startRune := utf8.RuneCountInString(md[:partPos])
 		if i == 0 && targetRune >= startRune {
 			beforeFirst = false
 		}
@@ -816,7 +884,8 @@ func markdownBlockAtRuneOffsetWithFirst(doc *model.Document, md string, targetRu
 		} else {
 			break
 		}
-		byteAt += pos + len(p.Text)
+		byteAt = nextByteAt
+		afterContent = nextAfter
 	}
 	return chosen, beforeFirst
 }
@@ -1692,7 +1761,7 @@ func (d *document) imageResource(url string) editor.ImageResource {
 // so sidebar hover previews never allocate full-resolution multi-megabyte
 // bitmaps or multi-frame GIF buffers.
 func (d *document) thumbImageResource(url string) editor.ImageResource {
-	full, err := d.localImage(url)
+	full, err := d.displayImage(url)
 	if err != nil {
 		problem := editor.ImageInvalid
 		if strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "https://") {
@@ -1708,6 +1777,9 @@ func (d *document) thumbImageResource(url string) editor.ImageResource {
 		}
 		return editor.ImageResource{Problem: problem, Local: true}
 	}
+	if !info.Mode().IsRegular() || info.Size() > maxLocalImageBytes {
+		return editor.ImageResource{Problem: editor.ImageUnreadable, Local: true}
+	}
 	modNano, size := info.ModTime().UnixNano(), info.Size()
 	if d.imgCache == nil {
 		d.imgCache = make(map[string]cachedImage)
@@ -1721,12 +1793,20 @@ func (d *document) thumbImageResource(url string) editor.ImageResource {
 }
 
 func decodeRawImageFile(full string) image.Image {
+	info, err := os.Stat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maxLocalImageBytes {
+		return nil
+	}
 	f, err := os.Open(full)
 	if err != nil {
 		return nil
 	}
 	defer func() { _ = f.Close() }()
-	img, _, err := image.Decode(f)
+	finfo, err := f.Stat()
+	if err != nil || !finfo.Mode().IsRegular() {
+		return nil
+	}
+	img, _, err := image.Decode(io.LimitReader(f, maxLocalImageBytes))
 	if err != nil {
 		return nil
 	}
@@ -1734,7 +1814,7 @@ func decodeRawImageFile(full string) image.Image {
 }
 
 func (d *document) rawImage(url string) image.Image {
-	full, err := d.localImage(url)
+	full, err := d.displayImage(url)
 	if err != nil {
 		return nil
 	}
@@ -1763,7 +1843,7 @@ func (d *document) invalidateImage(url string) {
 }
 
 func (d *document) imageResourceWith(url string, post func(func())) editor.ImageResource {
-	full, err := d.localImage(url)
+	full, err := d.displayImage(url)
 	if err != nil {
 		problem := editor.ImageInvalid
 		if strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "https://") {
@@ -1790,6 +1870,9 @@ func (d *document) imageResourceFrom(full, url string, post func(func())) editor
 			problem = editor.ImageMissing
 		}
 		return editor.ImageResource{Problem: problem, Local: true}
+	}
+	if !info.Mode().IsRegular() || info.Size() > maxLocalImageBytes {
+		return editor.ImageResource{Problem: editor.ImageUnreadable, Local: true}
 	}
 	modNano, size := info.ModTime().UnixNano(), info.Size()
 	if d.imgCache == nil {
@@ -1901,13 +1984,53 @@ func decodeImageBytes(data []byte, local bool) editor.ImageResource {
 	return editor.ImageResource{Problem: editor.ImageUnsupported, Local: local}
 }
 
-func decodeLocalImageThumb(full string) editor.ImageResource {
-	data, err := os.ReadFile(full)
+const maxLocalImageBytes = 64 << 20
+
+// readRegularImageFile reads a local regular file up to maxBytes, checking
+// os.Stat before os.Open so FIFOs, directories, and device nodes never block.
+func readRegularImageFile(full string, maxBytes int64) ([]byte, editor.ImageProblem, bool) {
+	info, err := os.Stat(full)
 	if err != nil {
-		problem := editor.ImageUnreadable
 		if errors.Is(err, os.ErrNotExist) {
-			problem = editor.ImageMissing
+			return nil, editor.ImageMissing, false
 		}
+		return nil, editor.ImageUnreadable, false
+	}
+	if !info.Mode().IsRegular() {
+		return nil, editor.ImageUnreadable, false
+	}
+	if maxBytes > 0 && info.Size() > maxBytes {
+		return nil, editor.ImageUnreadable, false
+	}
+	f, err := os.Open(full)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, editor.ImageMissing, false
+		}
+		return nil, editor.ImageUnreadable, false
+	}
+	defer func() { _ = f.Close() }()
+	finfo, err := f.Stat()
+	if err != nil || !finfo.Mode().IsRegular() {
+		return nil, editor.ImageUnreadable, false
+	}
+	if maxBytes > 0 {
+		data, err := io.ReadAll(io.LimitReader(f, maxBytes+1))
+		if err != nil || int64(len(data)) > maxBytes {
+			return nil, editor.ImageUnreadable, false
+		}
+		return data, 0, true
+	}
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return nil, editor.ImageUnreadable, false
+	}
+	return data, 0, true
+}
+
+func decodeLocalImageThumb(full string) editor.ImageResource {
+	data, problem, ok := readRegularImageFile(full, maxLocalImageBytes)
+	if !ok {
 		return editor.ImageResource{Problem: problem, Local: true}
 	}
 	bmp, err := ui.DecodeBitmapScaled(data, 640)
@@ -1924,12 +2047,8 @@ func decodeLocalImageThumb(full string) editor.ImageResource {
 }
 
 func decodeLocalImageSync(full string) editor.ImageResource {
-	data, err := os.ReadFile(full)
-	if err != nil {
-		problem := editor.ImageUnreadable
-		if errors.Is(err, os.ErrNotExist) {
-			problem = editor.ImageMissing
-		}
+	data, problem, ok := readRegularImageFile(full, maxLocalImageBytes)
+	if !ok {
 		return editor.ImageResource{Problem: problem, Local: true}
 	}
 	return decodeImageBytes(data, true)
@@ -1964,15 +2083,225 @@ func hasParentSegment(rel string) bool {
 	return false
 }
 
+func hasControlByte(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < 0x20 || s[i] == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+func isASCIILetterByte(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+func isWindowsDriveAbsPath(s string) bool {
+	return len(s) >= 3 && isASCIILetterByte(s[0]) && s[1] == ':' && (s[2] == '/' || s[2] == '\\')
+}
+
+func isDisplayImageExt(p string) bool {
+	slash := strings.ReplaceAll(p, `\`, "/")
+	base := path.Base(slash)
+	ext := strings.ToLower(path.Ext(base))
+	if base == "" || base == "." || base == ".." || len(base) <= len(ext) {
+		return false
+	}
+	switch ext {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".ico", ".tif", ".tiff", ".avif":
+		return true
+	default:
+		return false
+	}
+}
+
+func cleanWindowsDrivePath(p string) (string, bool) {
+	if !isWindowsDriveAbsPath(p) || hasControlByte(p) {
+		return "", false
+	}
+	// Reject NTFS alternate data streams (any ':' beyond the drive letter).
+	if strings.Contains(p[2:], ":") {
+		return "", false
+	}
+	drive := strings.ToUpper(p[:2])
+	rest := strings.ReplaceAll(p[2:], `\`, "/")
+	if strings.HasPrefix(rest, "//") {
+		return "", false
+	}
+	cleaned := path.Clean(rest)
+	if !strings.HasPrefix(cleaned, "/") || !isDisplayImageExt(cleaned) {
+		return "", false
+	}
+	return drive + strings.ReplaceAll(cleaned, "/", `\`), true
+}
+
+func cleanPOSIXAbsPath(p string) (string, bool) {
+	if p == "" || p[0] != '/' || hasControlByte(p) {
+		return "", false
+	}
+	// Reject UNC paths (//server/share) and Windows-style prefixes (/\..., /C:/...).
+	if strings.HasPrefix(p, "//") || strings.HasPrefix(p, `/\`) {
+		return "", false
+	}
+	if len(p) >= 3 && isASCIILetterByte(p[1]) && p[2] == ':' {
+		return "", false
+	}
+	cleaned := path.Clean(p)
+	if cleaned == "/" || !strings.HasPrefix(cleaned, "/") || !isDisplayImageExt(cleaned) {
+		return "", false
+	}
+	return cleaned, true
+}
+
+// parseAbsoluteDisplayImagePath validates a local absolute image reference
+// (POSIX /..., local file:///... with empty host, or Windows C:/... / C:\... on
+// Windows) strictly for read-only image rendering. UNC/device paths, non-empty
+// file:// hosts, control/NUL bytes, and non-image extensions are rejected.
+func parseAbsoluteDisplayImagePath(rawURL string, isWindows bool) (primary, fallback string, ok bool) {
+	raw := strings.TrimSpace(rawURL)
+	if raw == "" || hasControlByte(raw) {
+		return "", "", false
+	}
+	if strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, `\\`) {
+		return "", "", false
+	}
+
+	// 1. Local file:/// URI (empty host only).
+	if len(raw) >= 5 && strings.EqualFold(raw[:5], "file:") {
+		if len(raw) < 8 || !strings.EqualFold(raw[:8], "file:///") {
+			return "", "", false
+		}
+		rest := raw[7:] // begins with '/'
+		if strings.HasPrefix(rest, "//") || strings.HasPrefix(rest, `/\`) {
+			return "", "", false
+		}
+		if !isDisplayImageExt(rest) {
+			stripped, _, _ := strings.Cut(rest, "#")
+			stripped, _, _ = strings.Cut(stripped, "?")
+			if isDisplayImageExt(stripped) {
+				rest = stripped
+			}
+		}
+		decoded, err := neturl.PathUnescape(rest)
+		if err != nil {
+			decoded = rest
+		}
+		if hasControlByte(decoded) || strings.HasPrefix(decoded, "//") || strings.HasPrefix(decoded, `\\`) || strings.HasPrefix(decoded, `/\`) {
+			return "", "", false
+		}
+		if isWindows {
+			if len(decoded) < 4 || decoded[0] != '/' {
+				return "", "", false
+			}
+			p, valid := cleanWindowsDrivePath(decoded[1:])
+			if !valid {
+				return "", "", false
+			}
+			if decoded != rest && len(rest) >= 4 && rest[0] == '/' {
+				if fb, fbOK := cleanWindowsDrivePath(rest[1:]); fbOK && fb != p {
+					return p, fb, true
+				}
+			}
+			return p, "", true
+		}
+		p, valid := cleanPOSIXAbsPath(decoded)
+		if !valid {
+			return "", "", false
+		}
+		if decoded != rest {
+			if fb, fbOK := cleanPOSIXAbsPath(rest); fbOK && fb != p {
+				return p, fb, true
+			}
+		}
+		return p, "", true
+	}
+
+	// 2. Windows drive-letter absolute path (C:/... or C:\...).
+	if isWindowsDriveAbsPath(raw) {
+		if !isWindows {
+			return "", "", false
+		}
+		decoded, err := neturl.PathUnescape(raw)
+		if err != nil {
+			decoded = raw
+		}
+		p, valid := cleanWindowsDrivePath(decoded)
+		if !valid {
+			return "", "", false
+		}
+		if decoded != raw {
+			if fb, fbOK := cleanWindowsDrivePath(raw); fbOK && fb != p {
+				return p, fb, true
+			}
+		}
+		return p, "", true
+	}
+
+	// 3. POSIX absolute path (/Users/.../中文-图片.png).
+	if strings.HasPrefix(raw, "/") {
+		if isWindows {
+			return "", "", false
+		}
+		decoded, err := neturl.PathUnescape(raw)
+		if err != nil {
+			decoded = raw
+		}
+		p, valid := cleanPOSIXAbsPath(decoded)
+		if !valid {
+			return "", "", false
+		}
+		if decoded != raw {
+			if fb, fbOK := cleanPOSIXAbsPath(raw); fbOK && fb != p {
+				return p, fb, true
+			}
+		}
+		return p, "", true
+	}
+
+	return "", "", false
+}
+
+func localDisplayImageFile(rawURL string) (string, bool) {
+	primary, fallback, ok := parseAbsoluteDisplayImagePath(rawURL, runtime.GOOS == "windows")
+	if !ok {
+		return "", false
+	}
+	if fallback != "" {
+		if _, err := os.Stat(primary); errors.Is(err, os.ErrNotExist) {
+			if info, fbErr := os.Stat(fallback); fbErr == nil && info.Mode().IsRegular() {
+				return fallback, true
+			}
+		}
+	}
+	return primary, true
+}
+
+func isSafeRelativeImageRef(s string) bool {
+	return s != "" && !strings.ContainsAny(s, ":\\\x00") && !hasControlByte(s) && !path.IsAbs(s) && !filepath.IsAbs(s)
+}
+
 // localImageFile resolves read-only resources against the document, not the
 // Space boundary. Imported Markdown often uses ../images beside its folder.
 // Writes still use vault.Resolve and may never escape the destination Space.
 func localImageFile(root, rel, url string) (string, error) {
 	decoded, err := neturl.PathUnescape(url)
 	if err != nil {
+		// Allow literal unescaped '%' in relative filenames (e.g. assets/50%-中文.png)
+		// only when the raw relative path passes the same boundary checks and exists on disk.
+		if !isSafeRelativeImageRef(url) {
+			return "", err
+		}
+		file, rErr := vault.Resolve(root, rel)
+		if rErr != nil {
+			return "", rErr
+		}
+		cand := filepath.Join(filepath.Dir(file), filepath.FromSlash(url))
+		if info, stErr := os.Stat(cand); stErr == nil && !info.IsDir() {
+			return cand, nil
+		}
 		return "", err
 	}
-	if decoded == "" || strings.ContainsAny(decoded, ":\\\x00") || path.IsAbs(decoded) || filepath.IsAbs(decoded) {
+	if !isSafeRelativeImageRef(decoded) {
 		return "", errors.New("image reference must be a relative local path")
 	}
 	file, err := vault.Resolve(root, rel)
@@ -1980,6 +2309,41 @@ func localImageFile(root, rel, url string) (string, error) {
 		return "", err
 	}
 	return filepath.Join(filepath.Dir(file), filepath.FromSlash(decoded)), nil
+}
+
+func lookupSpaceFallbackImage(sp *space.Space, root, docRel, url, decoded string) (string, bool) {
+	if hasParentSegment(decoded) {
+		if matches := attachmentMatches(sp, root, docRel, url); len(matches) > 0 {
+			if full, ok := existingFile(root, matches[0]); ok {
+				return full, true
+			}
+		}
+		return "", false
+	}
+	if cand, rErr := vault.Resolve(root, decoded); rErr == nil {
+		if info, stErr := os.Stat(cand); stErr == nil && !info.IsDir() {
+			return cand, true
+		}
+	}
+	if matches := attachmentMatches(sp, root, docRel, url); len(matches) > 0 {
+		if full, ok := existingFile(root, matches[0]); ok {
+			return full, true
+		}
+	}
+	if !strings.Contains(decoded, "/") {
+		docDir := path.Dir(filepath.ToSlash(docRel))
+		for _, candRel := range []string{path.Join(docDir, "assets", decoded), path.Join("assets", decoded)} {
+			if cand, rErr := vault.Resolve(root, candRel); rErr == nil {
+				if info, stErr := os.Stat(cand); stErr == nil && !info.IsDir() {
+					return cand, true
+				}
+			}
+		}
+		if found, ok := findSpaceAttachment(root, decoded); ok {
+			return found, true
+		}
+	}
+	return "", false
 }
 
 // resolveSpaceImage resolves local images relative to the document first, and
@@ -1991,45 +2355,41 @@ func resolveSpaceImage(sp *space.Space, rel, url string) (string, error) {
 		return "", err
 	}
 	direct, err := localImageFile(root, docRel, url)
-	if err != nil || sp == nil || sp.IsExternal() {
+	if err != nil {
+		if sp != nil && !sp.IsExternal() && isSafeRelativeImageRef(url) {
+			if found, ok := lookupSpaceFallbackImage(sp, root, docRel, url, url); ok {
+				return found, nil
+			}
+		}
 		return direct, err
+	}
+	if sp == nil || sp.IsExternal() {
+		return direct, nil
 	}
 	if info, stErr := os.Stat(direct); stErr == nil && !info.IsDir() {
 		return direct, nil
 	}
 	decoded := unescapeImagePath(url)
-	if hasParentSegment(decoded) {
-		if matches := attachmentMatches(sp, root, docRel, url); len(matches) > 0 {
-			if full, ok := existingFile(root, matches[0]); ok {
-				return full, nil
-			}
-		}
-		return direct, nil
-	}
-	if cand, rErr := vault.Resolve(root, decoded); rErr == nil {
-		if info, stErr := os.Stat(cand); stErr == nil && !info.IsDir() {
-			return cand, nil
-		}
-	}
-	if matches := attachmentMatches(sp, root, docRel, url); len(matches) > 0 {
-		if full, ok := existingFile(root, matches[0]); ok {
-			return full, nil
-		}
-	}
-	if !strings.Contains(decoded, "/") {
-		docDir := path.Dir(filepath.ToSlash(docRel))
-		for _, candRel := range []string{path.Join(docDir, "assets", decoded), path.Join("assets", decoded)} {
-			if cand, rErr := vault.Resolve(root, candRel); rErr == nil {
-				if info, stErr := os.Stat(cand); stErr == nil && !info.IsDir() {
-					return cand, nil
-				}
-			}
-		}
-		if found, ok := findSpaceAttachment(root, decoded); ok {
-			return found, nil
-		}
+	if found, ok := lookupSpaceFallbackImage(sp, root, docRel, url, decoded); ok {
+		return found, nil
 	}
 	return direct, nil
+}
+
+// resolveDisplayImage resolves images for read-only display, PDF rasterization,
+// reveal-in-folder, and copy-on-crop. It tries resolveSpaceImage first and only
+// falls back to localDisplayImageFile for safe local absolute image paths, so
+// Space-scoped features (.mdz export, image-host upload, link opening, move/copy)
+// keep the strict relative-only resolveSpaceImage boundary.
+func resolveDisplayImage(sp *space.Space, rel, url string) (string, error) {
+	full, err := resolveSpaceImage(sp, rel, url)
+	if err == nil {
+		return full, nil
+	}
+	if abs, ok := localDisplayImageFile(url); ok {
+		return abs, nil
+	}
+	return "", err
 }
 
 func findSpaceAttachment(root, name string) (string, bool) {

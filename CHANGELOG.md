@@ -2,7 +2,7 @@
 
 ## Unreleased (fork main)
 
-已合入上游尚未发布为新官方 GitHub Release 的提交，尚未打包新的 fork Release。当前已发布包仍为 [0.2.16](https://github.com/ybbapp/ArcMD/releases/tag/arcmd-v0.2.16)，对应官方 [v0.5.2](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.2)。
+上游官方 GitHub Release [v0.5.3](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.3)（ID 462337248，2026-11-29 20:35 UTC+8）与 [v0.5.4](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.4)（ID 462423133，2026-11-29 22:48 UTC+8）已发布，尚未打包新的 fork Release。当前已发布包仍为 [0.2.16](https://github.com/ybbapp/ArcMD/releases/tag/arcmd-v0.2.16)，对应官方 [v0.5.2](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.2)。下一包将为 0.2.17。
 
 - 缩短顶栏地址胶囊，为原生窗口拖动保留空白（Ciao1019/ArcMD#100，`4946d862ea6610023a8c09c4c509471195e05910`，2026-11-28 20:59 UTC+8）。本 fork 已将该提交合入 main（合并提交 `d8bbf9b1c7dae2660de0138a303b65f59d6daff7`）。保留既有 JSX/MDX 岛屿集成；未改应用身份，未写入 Ciao1019/ArcMD 应用内更新源，未发布新的 fork Release。
 
@@ -15,6 +15,53 @@
 - 合入上游尚未发行的 #103 及相邻提交（`a7331248ad136aaabbce0990c4078bda0f4f43e9`，2026-11-29 16:12 UTC+8）：将右键与弹出菜单升级为 Liquid Glass（#103）、启动时同步 MyGo 语言并在跟随系统时清除覆盖、保留白板文字焦点、级联嵌套子菜单、关闭 macOS 输入法候选框，以及把「复制为纯文本」接入玻璃菜单，并用 Go 1.27.3 gofmt 格式化 `en.go`。本 fork 已将其合入 main（合并提交 `f66da7d9b559c3a79d2070ce424c3b2dde7b3b2f`）。`app.go` / `app/view.go` / `windows.go` / `menus.go` / `editor/view.go` / `en.go` 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离与原始 MDX 保存语义；新的玻璃上下文菜单不含代码折叠项，块菜单仍将 JSX 岛屿排除在折叠/展开之外。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，未发布新的 fork Release。
 
 - 合入上游尚未发行的 #104 及相邻提交（`35724aee0f1d11defbad659434cb59ab3803704e`，2026-11-29 17:21 UTC+8）：在 Markdown 块之间保留并渲染显式空行（#104，关闭 #102）、修正独立 `<br>` 占位符两侧的空行顺序，以及新建文档在标题处按 Enter 时不再留下尾部幽灵空行。本 fork 已将其合入 main（合并提交 `1cb7af06b9e28959188b58e5066449db576f4ef0`）。改动仅在 document/editor 的导入导出与剪贴板/HTML 路径，fork 自上次同步后未改这些文件；JSX 主题、内容测高、安全隔离与原始 MDX 保存语义仍由 app 层在导出后通过 `RestoreSource` 还原 namespaced JSX 围栏。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，未发布新的 fork Release。
+
+
+- 合入上游在 #104 之后、官方 v0.5.4 标签 `54db4dda8ba16fef57422cf17acf4e698cb2c90f` 之前的加固与发行提交：加固 #103 玻璃菜单 / 输入法与跨 PR 交互（`c9062ff`）、加固 #104 空行边界 / 剪贴板 / RawSpacer 撤销与行同步（`f1bf70f`）、Go 1.27.3 gofmt `en.go`（`cde51d2`）、官方 v0.5.3 发行提交（`48f1a79`），以及本机绝对路径图片的安全只读渲染（`043e228`，随官方 v0.5.4）。`app.go` / `document.go` / `mygo.json` / README / CHANGELOG 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离、`RestoreSource` 原始 MDX 保存语义，以及 `org.ybbapp.arcmd` 身份；未写入 Ciao1019/ArcMD 应用内更新源。图片显示路径已改用 `displayImage` / `resolveDisplayImage`，文档链接仍走严格空间边界的 `localImage`。
+
+## 0.5.4 (upstream)
+
+本版本修复了文档中**本机绝对路径图片**（含中文、连字符 `-`、空格及字面 `%` 字符）无法显示的问题，在保持空间相对路径安全边界不受影响的前提下，为正文、缩略图、PDF 导出与图片交互提供安全只读的绝对路径图片渲染与完整 Markdown/HTML 解析支持。
+
+### 关键修复与安全加固
+
+- **本机绝对路径图片安全只读渲染（`internal/app/document.go`、`app.go`、`external.go`、`imageactions.go`）**：新增只读图片显示解析链路 `resolveDisplayImage` / `localDisplayImageFile` / `readRegularImageFile`，支持 POSIX 绝对路径（`/...`）、空主机本地 `file:///...` URI 与 Windows 盘符路径（`C:/...`、`C:\...`），兼容中文、`-`、百分号编码与含字面 `%`（如 `50%-中文.png`）的文件名，完整接入正文渲染、缩略图预览、矢量 PDF 导出、在访达/资源管理器中显示与裁剪（裁剪结果仅写入当前空间 `assets/` 目录，不修改或删除外部源文件）；严格拒绝 UNC/网络共享与设备路径（`//server/...`、`\\server\...`、`\\?\...`、`\\.\...`、`file://host/...`）、NTFS 备用数据流、控制/NUL 字符、非常规文件（FIFO/目录/设备节点，`os.Stat` 先于 `os.Open` 防阻塞）、超过 64 MiB 的大文件及非图片文件。既有 `localImageFile` / `resolveSpaceImage` 严格空间边界保持不变，`.mdz` 导出、图床上传、文档链接跳转、文件移动/复制、多维数据库及非图片查看器均维持零额外暴露。
+- **绝对路径、未转义空格与 Windows 路径图片解析与往返（`internal/editor/markdown.go`、`htmlexport.go`、`mdstyle.go`、`html.go`、`images.go`）**：支持块级图片、行内图片、HTML `<img>`/`<picture>` 与 Obsidian 嵌入语法（`![[/...]]`、`![[C:\...\图.png]]`）解析 POSIX 绝对路径、本地 `file:///...`、Windows `C:/...` 与 `C:\...`、中文、`-`、裸空格（如 `![说明](/Users/.../中文 - 截图.png)`）及字面 `%`；Markdown 导出自动以 `<...>` 包裹含空格目标并保持未改动文档的 `ImportSource` 无损往返；同时维持 `safeImageURL`、`safeLinkURL` 与 `safeHTMLURL` 严格策略，HTML 与 PDF 导出继续彻底阻断 `file://` 等危险协议泄漏。
+
+### 下载说明
+
+提供 macOS（Apple Silicon / Intel）、Windows x64 与 Linux（x64 `.deb` / `.tar.gz` / Arch Linux `.pkg.tar.zst`，ARM64 `.deb` / `.tar.gz`）原生安装包，可使用 `SHA256SUMS.txt` 校验完整性，已安装版本支持应用内签名自动更新。官方插件可在应用「设置 › 插件」按需从 [`Ciao1019/arcmd-plugins`](https://github.com/Ciao1019/arcmd-plugins) 下载或更新。
+
+
+## 0.5.3 (upstream)
+
+本版本将全应用 50 余处右键菜单、弹出菜单与输入框编辑菜单统一升级为纯 Go **Liquid Glass 液态玻璃设计体系**（[#103](https://github.com/Ciao1019/ArcMD/pull/103)，感谢 `@tajiaoyezi`），推出 **Ray.so 风格代码块卡片与 120 Hz 平滑折叠/展开**（[#101](https://github.com/Ciao1019/ArcMD/pull/101)）、**段落与文本块 15 色背景颜色**（[#9](https://github.com/Ciao1019/ArcMD/issues/9)、[#99](https://github.com/Ciao1019/ArcMD/pull/99)，感谢 `@tajiaoyezi`）、**Markdown 块间显式空行 1:1 无损保留与独立 `<br>` 占位**（[#102](https://github.com/Ciao1019/ArcMD/issues/102)、[#104](https://github.com/Ciao1019/ArcMD/pull/104)，感谢 `@tajiaoyezi`）以及 **行内 HTML `<img>` / `<picture>` 与纯 Go 原生 `<svg>` 渲染**（[#94](https://github.com/Ciao1019/ArcMD/issues/94)、[#96](https://github.com/Ciao1019/ArcMD/pull/96)，感谢 `@tajiaoyezi`）；同时支持 **便携目录 `style.json` 优先加载、TeX 公式底色配置与像素对齐 `\boxed`**（[#98](https://github.com/Ciao1019/ArcMD/pull/98)，感谢 `@DevilGenius`）、**「复制为纯文本」（`⇧⌘C`）与默认纯文本复制开关**（[#68](https://github.com/Ciao1019/ArcMD/issues/68)、[#97](https://github.com/Ciao1019/ArcMD/pull/97)，感谢 `@tajiaoyezi`）和 **顶部工具栏地址胶囊紧凑化拖拽留白**（[#100](https://github.com/Ciao1019/ArcMD/pull/100)），并完成了多轮跨特性安全、输入法与无损往返加固。
+
+### 新功能与桌面体验
+
+- **全应用原生 Liquid Glass 液态玻璃右键与弹出菜单（`internal/editor/contextmenu.go`、`internal/app`、`internal/dbview/glassmenu.go`、`internal/mindmap/glassmenu.go`、`internal/i18n`）**：将文档正文、Markdown 源码与 YAML Frontmatter 编辑框、侧边栏、顶部工具栏、多维数据库全部 9 种视图、手绘白板、思维导图、PDF/书籍阅读器及全部文本输入框的 50 余处菜单统一升级为纯 Go 原生 `uiglass.Glass` 磨砂材质（斜向高光、渐变细描边、柔和阴影及自适应浅色、深色与有色纸面色板）；正文右键菜单集成顶部 7 键快捷行内格式条（粗斜体、下划线、删除线、行内代码、链接、清除样式，只读与字面块自动隐藏）、剪切/复制/复制为纯文本/粘贴/粘贴为纯文本、块书签切换、不关菜单实时预览的圆形块背景色点（`KeepOpen`）与「插入元素」子菜单；支持悬停变红胶囊的危险操作项（`#DC2626`）、三级及以上子菜单方向自动继承防遮挡、输入框右键聚焦保持，以及跨平台文件管理器文案适配与启动/实时切换语言时的 `mygo.SetLocale` 系统级同步（[#103](https://github.com/Ciao1019/ArcMD/pull/103)，感谢 `@tajiaoyezi`）。
+- **Ray.so 风格代码块卡片与 120 Hz 平滑折叠/展开（`internal/editor`、`internal/document`、`internal/app/qamarkdownview.go`、`internal/i18n`）**：将文档与空间问答（`⌘J`）代码块全面重构为 12px 圆角卡片（柔和阴影、1px 镜面内描边、悬停提亮边框与 36px 独立顶栏，适配浅/深色与 `style.json` 纸面配色），配备静态单色、悬停渐暖为红黄绿三色的窗口圆点、旋转折叠箭头、内嵌语言选择胶囊、等宽对齐行号、换行/限高开关与弹簧「复制 / 已复制」反馈；为所有普通代码块引入单行预览加 `N 行` 胶囊的折叠能力（排除 `mermaid`、`excalidraw`、`whiteboard`），支持顶栏箭头、预览区点击、顶栏双击、块手柄菜单与折叠命令切换，编辑、方向键进入与页内查找（`⌘F`）时自动平滑展开，遵守系统 `ReduceMotion` 偏好，并将语法高亮扩展至 9 类语义角色（新增常量、装饰器与运算符，同步覆盖 HTML 与始终完整展开打印的矢量 PDF 导出）（[#101](https://github.com/Ciao1019/ArcMD/pull/101)）。
+- **段落与文本块背景颜色（`internal/document`、`internal/editor`、`internal/app`、`internal/prefs`、`internal/i18n`）**：为段落、1–6 级标题、无序/有序/任务列表、引用、折叠块、脚注及多栏子块新增 15 种自适应浅色与深色纸面的柔和块背景色（外扩圆角底色带，零基线与换行偏移，提升深色纸面已完成任务与引用竖线对比度）；提供单块手柄菜单 `2×8` 色板、多块选中菜单、正文右键实时预览色点、「更多格式 › 段落 › 背景颜色」与命令栏入口；Markdown 持久化双写 `style="background-color:#HEX"` 与 `data-bg="<name>"`（兼容 Typora、Obsidian、VS Code 阅读与深浅纸面无损往返，折叠块仅染色 `<details>` 标题、嵌套列表仅染色当前父项），完整打通剪贴板/HTML 粘贴、深浅自适应 HTML 导出与原生矢量 PDF 导出（[#9](https://github.com/Ciao1019/ArcMD/issues/9)、[#99](https://github.com/Ciao1019/ArcMD/pull/99)，感谢 `@tajiaoyezi`）。
+- **Markdown 块间显式空行 1:1 无损保留、实时渲染与独立 `<br>` 占位（`internal/editor/markdown.go`、`internal/document`、`internal/editor/htmlexport.go`、`internal/editor/html.go`、`internal/editor/clipboard.go`）**：将 Markdown 源码中块间、文首、文末、列表内、`<details>` 折叠块与多栏容器内 `N >= 3` 个连续换行的空白间隙精确映射为 `N - 2` 个空段落块（紧邻单换行与标准单空行 `N = 2` 保持零额外块兼容，代码块、数学块与 YAML Frontmatter 严格隔离），导出时按 `k + 2` 个换行精确还原，消除既有导入吞空行与连续回车导出 `2 + 2k` 膨胀问题；引入 `RawSpacer` 追踪独立 `<br>` 占位块以保持空行与 `<br>` 的相对顺序，优化新建文档标题末尾单次回车直入正文的交互，并在 HTML 导出/粘贴（`<p><br></p>`）、纯文本复制与矢量 PDF 导出中保持留白一致（[#102](https://github.com/Ciao1019/ArcMD/issues/102)、[#104](https://github.com/Ciao1019/ArcMD/pull/104)，感谢 `@tajiaoyezi`）。
+- **行内 HTML `<img>`、`<picture>` 多源回退与纯 Go 原生 `<svg>` 渲染（`internal/document`、`internal/editor`、`internal/app`）**：文档模型升级至 v11，新增 `Run.Image` 行内图片表达，原生解析与无损往返句中行内 `<img>`、同行多图徽章排、Markdown/HTML 超链接包裹图片、`<picture>`（`<source>` / `<img>` 回退）、`<img align="left|right">` 对齐块与 `<div align="center">` 居中页眉，使 GitHub 风格 `README.md` 零原始 HTML 残留原样呈现且局部编辑不破坏未改动的表格尾竖线与空行；基于 `ui.ParseSVG` 零 cgo 原生渲染本地、远程无后缀徽章（如 `img.shields.io`）与 `.mdz` 包内 SVG，编辑态点击链接图片弹出「图片说明」与 URL 浮层、只读态（锁定 `.md` 与 `.mdz`）单击直达目标链接，并完整接入图片灯箱、拖拽缩放、图床上传、复制移动、`.mdz` 打包与矢量 PDF 导出（含缓存远程徽章与 SVG 栅格化）（[#94](https://github.com/Ciao1019/ArcMD/issues/94)、[#96](https://github.com/Ciao1019/ArcMD/pull/96)，感谢 `@tajiaoyezi`）。
+- **便携目录 `style.json` 优先加载、TeX 公式底色配置与像素对齐 `\boxed`（`internal/app/stylecfg.go`、`internal/prefs/style.go`、`internal/editor/style.go`、`internal/editor/math.go`、`internal/tex`）**：启动与热重载时优先读取可执行文件同目录的便携 `style.json`（不存在时回退用户配置目录，`ARCMD_HOME` 隔离环境除外）；`style.json` 浅/深色板新增 `inlineTexFill` 与 `texBlockFill` 自定义行内公式与独立公式块渲染底色；行内与独立公式均支持 `\boxed{…}`（兼容框内分式、嵌套框与框外上下标），屏幕端单次整框像素对齐绘制消除滚动时的边线粗细跳变，PDF 导出保留矢量外框（[#98](https://github.com/Ciao1019/ArcMD/pull/98)，感谢 `@DevilGenius`）。
+- **「复制为纯文本」（`⇧⌘C`）与默认纯文本复制开关（`internal/editor/clipboard.go`、`internal/prefs`、`internal/app`、`internal/i18n`）**：新增可重绑定的「复制为纯文本」动作（默认 `⇧⌘C` / `Ctrl+Shift+C`，覆盖正文右键菜单、命令栏、多块选择及只读 `.md` / `.mdz` 视图），一键剥离列表前缀、标题井号、行内格式与代码围栏并按制表符展开表格；「设置 › 通用 › 写作」新增「默认复制去除 Markdown 格式」开关，开启后常规 `⌘C` 对外部应用仅输出干净纯文本（不写入 HTML / Markdown 剪贴板类型），同时保留应用内私有片段格式以维持 ArcMD 内部富格式粘贴；顺带将英文界面「设置 › 外观 › Paper color」色卡改为纵向排布以消除逐字断行（[#68](https://github.com/Ciao1019/ArcMD/issues/68)、[#97](https://github.com/Ciao1019/ArcMD/pull/97)，感谢 `@tajiaoyezi`）。
+- **顶部工具栏地址胶囊紧凑化与窗口拖拽留白（`internal/app/view.go`）**：将主窗口顶部工具栏文档地址胶囊从占满剩余宽度改为按内容自适应宽度（宽窗下限制最大占比 80%），在侧边栏展开与收起状态下均将胶囊右侧空白区归还给系统原生 `DragWindow()` 拖拽、双击缩放与工具栏右键菜单区域（[#100](https://github.com/Ciao1019/ArcMD/pull/100)）。
+
+### 关键修复与稳定性优化
+
+- **远程图片重定向协议校验、便携 `style.json` 安全边界与跨特性往返加固（`internal/app/remoteimage.go`、`stylecfg.go`、`imagehost.go`、`internal/editor`、`internal/document`、`internal/tex`）**：为远程图片与 SVG 抓取补齐重定向次数与 `http/https` 协议校验、阻断危险 URL 协议并加固异常 SVG 尺寸容错与缓存稳定性；拒绝读取符号链接形式的便携 `style.json` 并支持便携路径增删动态切换重载；修复单行内图片块背景色 Markdown 往返、有序列表块背景色自动编号保持、`<details>` 背景色作用域隔离、虚拟化标题/脚注块背景高度计算、纯文本复制剥离行内图片占位符（`\ufffc`）展开 `alt` 文本及图床本地行内图片上传路径归一化。
+- **Liquid Glass 菜单边界交互、macOS 原生输入法候选框收起与线程安全加固（`internal/editor/contextmenu.go`、`ime_darwin.go`、`input.go`、`clipboard.go`、`internal/dbview`、`internal/mindmap`、`internal/app/source.go`）**：通过 `purego/objc` 在主线程自动释放池与 `NSApp` 就绪守卫下安全调用 `NSTextInputContext` 收起右键菜单与白板提交时残留的 macOS 拼音候选框，并在右键点击前提交活动 IME 预编辑以防 UTF-16 偏移漂移；修复右键点击已折叠 Ray.so 代码卡片误触展开、多块选中与只读模式下书签/菜单项状态、只读源码框两项菜单图标错位、`ReduceMotion` 下子菜单翻转收敛以及 `DangerTracker` 互斥锁保护。
+- **显式空行输入上限、`O(M log M)` 分块导出与空间问答行号同步（`internal/editor/markdown.go`、`html.go`、`clipboard.go`、`internal/document/textedit.go`、`internal/spacefs/spacefs.go`、`internal/app/document.go`）**：为 Markdown 与 HTML（`<p><br></p>`）单段连续空行合成设置安全上限（`maxExplicitBlankLines = 1024`，未编辑文档仍原样无损导出），并在 `exportWithSourceChunks` 中以二分查找跳过已匹配空段落桶，杜绝极端换行文本阻塞 120 Hz 主线程；统一默认复制与应用内「粘贴为纯文本」（`⇧⌘V`）的空行拼接规则，完善独立 `<br>`（`RawSpacer`）在单叶快速输入、IME 提交、撤销/重做与首尾双侧编辑时的保留与清理，并同步修正 `spacefs` 空间问答引用行号（`[path#L...]`）及源码模式跳过 YAML Frontmatter 后的光标偏移映射。
+
+### 贡献者
+
+- 特别感谢 **`@tajiaoyezi`**（[#96](https://github.com/Ciao1019/ArcMD/pull/96)、[#97](https://github.com/Ciao1019/ArcMD/pull/97)、[#99](https://github.com/Ciao1019/ArcMD/pull/99)、[#103](https://github.com/Ciao1019/ArcMD/pull/103)、[#104](https://github.com/Ciao1019/ArcMD/pull/104)）与 **`@DevilGenius`**（[#98](https://github.com/Ciao1019/ArcMD/pull/98)）对本版本的贡献！
+
+### 下载说明
+
+提供 macOS（Apple Silicon / Intel）、Windows x64 与 Linux（x64 `.deb` / `.tar.gz` / Arch Linux `.pkg.tar.zst`，ARM64 `.deb` / `.tar.gz`）原生安装包，可使用 `SHA256SUMS.txt` 校验完整性，已安装版本支持应用内签名自动更新。官方插件可在应用「设置 › 插件」按需从 [`Ciao1019/arcmd-plugins`](https://github.com/Ciao1019/arcmd-plugins) 下载或更新。
+
 
 ## 0.2.16
 
