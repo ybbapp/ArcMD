@@ -14,6 +14,8 @@
 
 - 合入上游尚未发行的 #103 及相邻提交（`a7331248ad136aaabbce0990c4078bda0f4f43e9`，2026-11-29 16:12 UTC+8）：将右键与弹出菜单升级为 Liquid Glass（#103）、启动时同步 MyGo 语言并在跟随系统时清除覆盖、保留白板文字焦点、级联嵌套子菜单、关闭 macOS 输入法候选框，以及把「复制为纯文本」接入玻璃菜单，并用 Go 1.27.3 gofmt 格式化 `en.go`。本 fork 已将其合入 main（合并提交 `f66da7d9b559c3a79d2070ce424c3b2dde7b3b2f`）。`app.go` / `app/view.go` / `windows.go` / `menus.go` / `editor/view.go` / `en.go` 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离与原始 MDX 保存语义；新的玻璃上下文菜单不含代码折叠项，块菜单仍将 JSX 岛屿排除在折叠/展开之外。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，未发布新的 fork Release。
 
+- 合入上游尚未发行的 #104 及相邻提交（`35724aee0f1d11defbad659434cb59ab3803704e`，2026-11-29 17:21 UTC+8）：在 Markdown 块之间保留并渲染显式空行（#104，关闭 #102）、修正独立 `<br>` 占位符两侧的空行顺序，以及新建文档在标题处按 Enter 时不再留下尾部幽灵空行。本 fork 已将其合入 main（合并提交 `1cb7af06b9e28959188b58e5066449db576f4ef0`）。改动仅在 document/editor 的导入导出与剪贴板/HTML 路径，fork 自上次同步后未改这些文件；JSX 主题、内容测高、安全隔离与原始 MDX 保存语义仍由 app 层在导出后通过 `RestoreSource` 还原 namespaced JSX 围栏。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，未发布新的 fork Release。
+
 ## 0.2.16
 
 ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.2](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.2)（ID 461347808）。本 fork 自身已发布过 0.2.1–0.2.15，因此本包版本为 0.2.16，避免与既有 fork Release 冲突。官方 Release 标签指向 `b15f078f799aeae6f58034bc588b06d33094f28d`。
