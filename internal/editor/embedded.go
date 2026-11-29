@@ -3,6 +3,7 @@ package editor
 import (
 	"math"
 
+	"github.com/Ciao1019/ArcMD/internal/document"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -14,6 +15,14 @@ import (
 type EmbeddedBlock struct {
 	View   ui.NativeWebView
 	Height float32
+}
+
+func (e *Editor) isEmbeddedBlock(b *document.Block) bool {
+	if e == nil || b == nil {
+		return false
+	}
+	_, ok := e.embeddedBlocks[b.ID]
+	return ok
 }
 
 func (e *Editor) syncEmbeddedBlocks(blocks map[string]EmbeddedBlock) {

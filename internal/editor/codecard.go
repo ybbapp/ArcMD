@@ -29,7 +29,7 @@ func isNormalCodeBlock(b *document.Block) bool {
 }
 
 func (e *Editor) isCodeFolded(b *document.Block) bool {
-	return !e.printing && isNormalCodeBlock(b) && b.Folded
+	return !e.printing && isNormalCodeBlock(b) && !e.isEmbeddedBlock(b) && b.Folded
 }
 
 // IsCodeFolded reports whether the code block with id is currently folded.
@@ -43,7 +43,7 @@ func (e *Editor) IsCodeFolded(id string) bool {
 // re-open it.
 func (e *Editor) ToggleCodeFold(id string) {
 	b := e.blockByID(id)
-	if !isNormalCodeBlock(b) {
+	if !isNormalCodeBlock(b) || e.isEmbeddedBlock(b) {
 		return
 	}
 	if b.Folded {

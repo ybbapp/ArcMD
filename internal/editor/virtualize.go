@@ -847,6 +847,9 @@ func (e *Editor) recordExactHeight(id string, width, height float32, font ui.Fon
 // or allocating span slices. Exact measurements and unchanged heuristic estimates
 // are reused via heightHints while content, font, and wrap width match.
 func (e *Editor) estimateBlockHeight(b *document.Block, font ui.Font, shapeWidth float32) float32 {
+	if block, ok := e.embeddedBlocks[b.ID]; ok {
+		return block.Height + 16
+	}
 	if e.isCodeFolded(b) {
 		z := e.zoomFactor()
 		return codeFoldedCardHeight(z) + 8*z

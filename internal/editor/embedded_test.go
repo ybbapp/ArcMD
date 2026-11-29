@@ -118,3 +118,38 @@ func TestEmbeddedBlockShrinksToMeasuredContentHeight(t *testing.T) {
 		t.Fatal("following paragraph should move up when the island shrinks")
 	}
 }
+
+func TestEmbeddedBlockIgnoresCodeFoldHeight(t *testing.T) {
+	source := "# Native heading\n\n```arcmd-jsx-0\n<Counter initial={5} />\n```\n\nAfter island.\n"
+	e := New(source)
+	e.ReadOnly = true
+	b := e.Doc.Blocks[1]
+	b.Folded = true
+	view := &placementOnlyWebView{}
+	blocks := map[string]EmbeddedBlock{b.ID: {View: view, Height: 240}}
+	tt := ui.NewTester(func(c *ui.Context) {
+		w, _ := c.Size()
+		View(c, e, Options{Width: w, Theme: c.Theme(), EmbeddedBlocks: blocks})
+	}, 900, 650)
+	tt.Frame()
+	row := e.rows[e.rowIDs[b.ID]]
+	if row.codeFolded || row.codeCompact || row.codeExpandable {
+		t.Fatalf("island used native code-fold or compact chrome: folded=%v compact=%v expandable=%v", row.codeFolded, row.codeCompact, row.codeExpandable)
+	}
+	if row.rect.H != 256 {
+		t.Fatalf("folded island did not keep measured height: %v", row.rect.H)
+	}
+	if e.isCodeFolded(b) || e.isCodeCompactEligible(b) {
+		t.Fatal("island should not be a foldable or compact-eligible native code card")
+	}
+	e.ToggleCodeFold(b.ID)
+	if !b.Folded {
+		t.Fatal("ToggleCodeFold should not change an embedded island")
+	}
+	if e.Version() != 0 {
+		t.Fatal("fold toggle on an island created an edit transaction")
+	}
+	if got := ExportMarkdown(e.Doc); got != source {
+		t.Fatalf("fold interaction changed the source: %q", got)
+	}
+}

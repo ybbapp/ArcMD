@@ -1861,9 +1861,11 @@ func (e *Editor) blockLayouter(o Options, leafOf func(string) document.Leaf, hid
 		if block, ok := e.embeddedBlocks[b.ID]; ok {
 			// Keep shaped source for accessibility, selection and fallback, but
 			// reserve the web page's own rectangle in the native document flow.
-			// Compact max-height is for native code, not measured island height.
+			// Compact max-height and Ray.so code-fold cards are for native
+			// code, not measured island height.
 			row.codeCompact = false
 			row.codeExpandable = false
+			row.codeFolded = false
 			total = block.Height + 16
 			row.rect.H = total
 			e.rows = append(e.rows, row)

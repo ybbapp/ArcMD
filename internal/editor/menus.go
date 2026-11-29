@@ -470,7 +470,7 @@ func (e *Editor) blockMenuHeight(b *document.Block) float32 {
 	if b.Kind == "numbered" {
 		h += 32
 	}
-	if isNormalCodeBlock(b) {
+	if isNormalCodeBlock(b) && !e.isEmbeddedBlock(b) {
 		h += 64
 		if idx, ok := e.rowIDs[b.ID]; ok && !b.Folded && e.indexedRow(idx).codeExpandable {
 			h += 32
@@ -567,7 +567,7 @@ func (e *Editor) blockMenu(c *ui.Context, surface ui.Element) {
 					if b.Kind == "numbered" {
 						hover(e.menuRow(c, "bm-listnum", iconOrdered, e.page.CodeText, i18n.T("编号设置"), "›", e.menuSub == "listnum"), "listnum")
 					}
-					if isNormalCodeBlock(b) {
+					if isNormalCodeBlock(b) && !e.isEmbeddedBlock(b) {
 						foldLabel := i18n.T("折叠代码")
 						foldIcon := iconChevron
 						if b.Folded {
