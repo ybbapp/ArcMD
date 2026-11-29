@@ -10,6 +10,8 @@
 
 - 将 README / README.en.md 文首的 fork 说明移到居中 logo 头图之后，使上游新增的 README 导入测试仍以 400px 居中 logo 为首块；说明正文保留，未改测试。
 
+- 合入上游尚未发行的 #101 及相邻提交（`6fc6a67c9537da5971c477af0c352f781817490d`，2026-11-29 10:01 UTC+8）：将代码块重设计为 ray.so 风格卡片并支持平滑折叠/展开（#101）、规范化 Windows 路径分隔符的图片上传测试，以及用 Go 1.27 gofmt 格式化 `en.go`。本 fork 已将其合入 main（合并提交 `4f564d46c53b030a242895f4dacdfca44e8aa4f5`）。`compact.go` / `view.go` / `virtualize.go` / `en.go` 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离与原始 MDX 保存语义；JSX 岛屿不参与原生代码折叠与限高卡片，以免测得的内容高度被折叠卡片覆盖。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，未发布新的 fork Release。
+
 ## 0.2.16
 
 ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.2](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.2)（ID 461347808）。本 fork 自身已发布过 0.2.1–0.2.15，因此本包版本为 0.2.16，避免与既有 fork Release 冲突。官方 Release 标签指向 `b15f078f799aeae6f58034bc588b06d33094f28d`。
