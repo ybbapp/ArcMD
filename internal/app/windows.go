@@ -169,6 +169,7 @@ func (a *App) backToMain(w *docWindow) {
 func (a *App) windowView(c *ui.Context, w *docWindow) {
 	paper := a.documentTheme(a.paperDark)
 	c.SetTheme(paper)
+	c.SetMenuPresentation(ui.PopoverMenus)
 	t := c.Theme()
 	d := w.doc
 	c.Root().Background(paper.Background)
@@ -199,7 +200,7 @@ func (a *App) windowView(c *ui.Context, w *docWindow) {
 	ui.Column(c.Key("window-doc")).Fill().Children(func() {
 		top := ui.Row(c.Key("window-bar")).Height(max(44, bar.Height)).PaddingX(12).Gap(8).AlignItems(ui.Center).DragWindow()
 		if d.loadErr == nil && !d.isPDF() && !d.isBook() && !d.isMDZ() && !d.isDatabase() && !d.isWhiteboard() {
-			top.ContextMenu(a.customToolbarContextMenu)
+			a.contextMenu(c, top, a.customToolbarContextMenu)
 		}
 		top.Children(func() {
 			ui.Box(c).Width(bar.Left)
