@@ -4,7 +4,7 @@
 
 ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.4](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.4)（ID 462423133），其中已包含官方 [v0.5.3](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.3)（ID 462337248）。本 fork 自身已发布过 0.2.1–0.2.16，因此本包版本为 0.2.17，避免与既有 fork Release 冲突。官方 v0.5.4 标签指向 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`。
 
-- 上游 0.5.3 / 0.5.4：缩短顶栏地址胶囊（#100）、行内 HTML 图片 / `<picture>` 回退与原生 SVG（#96）、复制为纯文本（#97）、portable `style.json` 与公式 `\boxed`（#98）、块背景色往返（#99）、ray.so 风格代码卡片与平滑折叠（#101）、Liquid Glass 菜单与输入法/语言同步（#103）、Markdown 块间显式空行（#104，关闭 #102），以及随后的 #103/#104 加固、官方 v0.5.3 发行提交，和本机绝对路径图片的安全只读渲染（随官方 v0.5.4）。详见下方「0.5.4 (upstream)」「0.5.3 (upstream)」及下列同步记录。源码已于 2026-11-30 合入本 fork main（合并提交 `15014fe59db03ea67f3663403d0f275a499f4393`，第二父提交为官方 v0.5.4 标签 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`；此前 #104 已于 `1cb7af06b9e28959188b58e5066449db576f4ef0` 合入）。官方 GitHub Release v0.5.3 已于 2026-11-29 20:35 UTC+8 发布（ID 462337248），v0.5.4 已于 22:48 UTC+8 发布（ID 462423133），故本次打包最新官方 v0.5.4。
+- 上游 0.5.3 / 0.5.4：缩短顶栏地址胶囊（#100）、行内 HTML 图片 / `<picture>` 回退与原生 SVG（#96）、复制为纯文本（#97）、portable `style.json` 与公式 `oxed`（#98）、块背景色往返（#99）、ray.so 风格代码卡片与平滑折叠（#101）、Liquid Glass 菜单与输入法/语言同步（#103）、Markdown 块间显式空行（#104，关闭 #102），以及随后的 #103/#104 加固、官方 v0.5.3 发行提交，和本机绝对路径图片的安全只读渲染（随官方 v0.5.4）。详见下方「0.5.4 (upstream)」「0.5.3 (upstream)」及下列同步记录。源码已于 2026-11-30 合入本 fork main（合并提交 `15014fe59db03ea67f3663403d0f275a499f4393`，第二父提交为官方 v0.5.4 标签 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`；此前 #104 已于 `1cb7af06b9e28959188b58e5066449db576f4ef0` 合入）。官方 GitHub Release v0.5.3 已于 2026-11-29 20:35 UTC+8 发布（ID 462337248），v0.5.4 已于 22:48 UTC+8 发布（ID 462423133），故本次打包最新官方 v0.5.4。
 - 保留既有 JSX/MDX 岛屿集成（主题跟随、内容测高、安全隔离、原始 MDX 保存）。关闭已退场文档时同时销毁 JSX WebView；HTML/EPUB Untrusted WebView、数据库 Linked View、MDZip 只读归档与 JSX 岛屿生命周期并存。进入源码模式时在 ExportMarkdown 之后经 `RestoreSource` 还原 JSX/MDX 原文；从源码写回前会 `closeJSX` 并 `projectJSX`，再 `ReplaceDocument`。导出与 `text()` 在源码缓冲已初始化时使用源码预览，否则在数据库文件之外仍经 `RestoreSource` 还原 JSX/MDX 原文；测高跳过嵌入的 JSX 岛屿与数据库块。内联 JSX 岛屿不视为 HasZoomModal，非 100% 页缩放下其 WebView 尺寸仍跟随测得内容高度，不会被额外缩放。JSX 岛屿不参与原生 ray.so 代码折叠与限高卡片。图片显示路径已改用 `displayImage` / `resolveDisplayImage`，文档链接仍走严格空间边界的 `localImage`。编译器仍精确锁定 `@mdx-js/mdx` 3.1.1 / `arcmd-mdx3-phase1`，不是完整 MDX 3。CLI 仍先处理 `--jsx-check`，再进入上游单实例锁与 `dispatchCLI`。
 - 未把上游 `mygo.json` 中指向 Ciao1019/ArcMD 的应用内更新源写入本 fork，避免安装包被更新到不含 JSX 集成的上游构建。identifier 仍为 org.ybbapp.arcmd。上游多平台安装包与应用内签名更新说明仅适用于官方发行；本 fork Release 仍只提供 macOS Apple Silicon 包。
 - 本包仅提供 macOS Apple Silicon（arm64），全包 ad-hoc 签名；未在真实 Mac 上再次验收。默认空间目录从 `~/Documents/ArcMD` 迁至 `~/.arcmd/spaces` 的行为已随 0.2.15 进入本 fork，本包未在真实 Mac 上验证该迁移。
@@ -12,7 +12,7 @@ ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能�
 
 - 缩短顶栏地址胶囊，为原生窗口拖动保留空白（Ciao1019/ArcMD#100，`4946d862ea6610023a8c09c4c509471195e05910`，2026-11-28 20:59 UTC+8）。本 fork 已将该提交合入 main（合并提交 `d8bbf9b1c7dae2660de0138a303b65f59d6daff7`）。保留既有 JSX/MDX 岛屿集成；未改应用身份，未写入 Ciao1019/ArcMD 应用内更新源，现已纳入本包 0.2.17。
 
-- 合入上游其后随官方 v0.5.3 / v0.5.4 发行的 #96–#99 及加固提交（`d0c0284ad09ffec7adf5f900924cc3ccab26e7f4`，2026-11-28 22:16 UTC+8）：行内 HTML 图片 / `<picture>` 回退与原生 SVG（#96）、复制为纯文本及默认可选项（#97）、可随包的 portable `style.json`、公式背景与像素对齐的 `\boxed`（#98）、块背景色在编辑 / Markdown / HTML / PDF 间往返（#99），以及跨 PR 的安全、布局与往返加固。本 fork 已将其合入 main（合并提交 `5bcc1c038a135c42aa06cdf7c2aa2e7eefb362a4`）。`app.go` / `document.go` / `focus.go` / `editor/view.go` / `virtualize.go` / `en.go` 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离与原始 MDX 保存语义。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，现已纳入本包 0.2.17。
+- 合入上游其后随官方 v0.5.3 / v0.5.4 发行的 #96–#99 及加固提交（`d0c0284ad09ffec7adf5f900924cc3ccab26e7f4`，2026-11-28 22:16 UTC+8）：行内 HTML 图片 / `<picture>` 回退与原生 SVG（#96）、复制为纯文本及默认可选项（#97）、可随包的 portable `style.json`、公式背景与像素对齐的 `oxed`（#98）、块背景色在编辑 / Markdown / HTML / PDF 间往返（#99），以及跨 PR 的安全、布局与往返加固。本 fork 已将其合入 main（合并提交 `5bcc1c038a135c42aa06cdf7c2aa2e7eefb362a4`）。`app.go` / `document.go` / `focus.go` / `editor/view.go` / `virtualize.go` / `en.go` 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离与原始 MDX 保存语义。未改应用身份与版本号，未写入 Ciao1019/ArcMD 应用内更新源，现已纳入本包 0.2.17。
 
 - 将 README / README.en.md 文首的 fork 说明移到居中 logo 头图之后，使上游新增的 README 导入测试仍以 400px 居中 logo 为首块；说明正文保留，未改测试。
 
@@ -24,6 +24,29 @@ ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能�
 
 
 - 合入上游在 #104 之后、官方 v0.5.4 标签 `54db4dda8ba16fef57422cf17acf4e698cb2c90f` 之前的加固与发行提交：加固 #103 玻璃菜单 / 输入法与跨 PR 交互（`c9062ff`）、加固 #104 空行边界 / 剪贴板 / RawSpacer 撤销与行同步（`f1bf70f`）、Go 1.27.3 gofmt `en.go`（`cde51d2`）、官方 v0.5.3 发行提交（`48f1a79`），以及本机绝对路径图片的安全只读渲染（`043e228`，随官方 v0.5.4）。`app.go` / `document.go` / `mygo.json` / README / CHANGELOG 两侧都有改动，已核对后同时保留既有 JSX 主题、内容测高、安全隔离、`RestoreSource` 原始 MDX 保存语义，以及 `org.ybbapp.arcmd` 身份；未写入 Ciao1019/ArcMD 应用内更新源。图片显示路径已改用 `displayImage` / `resolveDisplayImage`，文档链接仍走严格空间边界的 `localImage`。上述提交已随合并提交 `15014fe59db03ea67f3663403d0f275a499f4393` 合入 main，现已纳入本包 0.2.17。
+
+## 0.5.5 (upstream)
+
+本 fork 已将上游标签 `v0.5.5`（`3dee150e70aa615fb36bb3927c8f03867d7b826d`，提交于 2026-11-30 20:59 UTC+8）合入 main。官方 GitHub Release 尚未发布，故未打新的 fork 包；已发布的安装包仍是 0.2.17（对应官方 v0.5.4）。保留既有 JSX/MDX 岛屿集成；identifier 仍为 org.ybbapp.arcmd；未写入 Ciao1019/ArcMD 应用内更新源。上游多平台安装包与应用内签名更新说明仅适用于官方发行。
+
+
+本版本新增 **Obsidian 风格 Markdown 章节嵌入与标题补全**（[#110](https://github.com/Ciao1019/ArcMD/pull/110)，感谢 `@imeilige`）、**每文档同名 `.assets` 专属附件目录**（[#108](https://github.com/Ciao1019/ArcMD/issues/108)）、**新空间默认目录配置与文件夹一键导入**（[#106](https://github.com/Ciao1019/ArcMD/issues/106)），并完成了 **Liquid Glass 全套浮层菜单与右上角「更多」面板重构、设置窗口改版与快捷键搜索、隐藏收藏对齐与主题取色连续性修复**（[#109](https://github.com/Ciao1019/ArcMD/issues/109)），同时优化了大型空间下的 **搜索索引缓存内存占用**（[#112](https://github.com/Ciao1019/ArcMD/issues/112)）与 **标题自动改名响应速度**。
+
+### 新功能
+
+- **Markdown 章节嵌入与标题补全（[#110](https://github.com/Ciao1019/ArcMD/pull/110)）**：支持在独立段落使用 `![[笔记#标题]]`、`![[路径/笔记.md#标题]]` 与 `![[笔记#标题|别名]]` 只读嵌入目标标题及其子章节（直至下一个同级或更高级标题）；输入 `![[` 自动补全已有文档、输入 `#` 补全 1–6 级标题（支持含点号文件名如 `2026.11.30.md`、`Source.v2.md` 及关闭自动括号配对时的连续补全）；实时读取驻留文档的富文本/源码未保存修改，支持点击来源跳转标题与在文件夹中显示、源相对资源解析、重命名/移动/复制联动、思维导图渲染与同步/远程缓存矢量 PDF 导出，并在 `.mdz` 导出、图床迁移与命令栏裁剪图片中正确排除章节引用。
+- **每文档独立 `<文档名>.assets` 附件目录（[#108](https://github.com/Ciao1019/ArcMD/issues/108)）**：在空间右键「附件目录」菜单中新增「文档同名的 `.assets`」模式，粘贴、拖入、浏览器剪藏、文档重命名、移动、跨空间复制、移入废纸篓与恢复以及 MCP/CLI 均全链路联动维护同名 `.assets` 目录及引用路径。
+- **新空间默认位置配置与文件夹导入（[#106](https://github.com/Ciao1019/ArcMD/issues/106)）**：在「设置 › 工作区」支持自定义并重置新空间的默认父目录；新建空间选择已有文件夹时自动填充空间名并直接挂载；支持直接向侧边栏或正文拖入文件夹导入（带一键撤销）以及通过命令栏「导入文件夹…」批量导入。
+
+### 界面与交互优化
+
+- **侧边栏隐藏收藏对齐、空间主题取色与「更多」面板重构（[#109](https://github.com/Ciao1019/ArcMD/issues/109)）**：关闭收藏空状态卡片且无收藏文档时，空间标题栏与正文卡片顶部平齐，向上拖动文档至顶栏仍可唤出「添加到收藏」放置条；重构空间主题浅色连续提亮与深色饱和度/强度曲线，消除色轮拖动时的明度突跳并使深色模式取色圆点与实际外壳色彩一致；将右上角「更多」弹窗重构为紧凑的 Liquid Glass 面板（支持内联页面缩放步进与快捷视图切换）。
+- **设置窗口重构与编辑器 Liquid Glass 浮层菜单**：全面升级设置窗口视觉层次与品牌标识，新增「快捷键」实时模糊搜索与分组视图；将斜杠 `/` 菜单、块操作菜单、选区浮动下拉菜单及双链/`@`/表情补全菜单统一升级为 Liquid Glass 样式，并为 Ray.so 代码块卡片各可点击控件补齐手型光标反馈。
+
+### 性能与内存优化
+
+- **搜索索引缓存内存优化（[#110](https://github.com/Ciao1019/ArcMD/pull/110)、[#112](https://github.com/Ciao1019/ArcMD/issues/112)）**：搜索缓存改为缓冲流式读写并复用解码缓冲，避免同时驻留整份缓存文件字节与解析后的索引对象，降低读写过程中的峰值内存与临时分配；启动加载缓存后主动释放初始缓冲，全文搜索能力保持不变。
+- **标题自动改名性能优化（[#110](https://github.com/Ciao1019/ArcMD/pull/110)）**：新建文档按标题自动改名时优先原地更新侧边栏文件树节点（无法原地更新时回退重新同步），并跳过未命名草稿首次改名的全库章节重链与重复目录遍历，显著缓解大型空间下输入标题时的卡顿。
 
 ## 0.5.4 (upstream)
 

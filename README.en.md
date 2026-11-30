@@ -163,6 +163,8 @@ moejs executes only the trusted compiler; document expressions run only in Untru
 
 **Small core, extensible by design**: ArcMD builds in a read-only Space Q&A agent, local CLI/MCP agent control, and a pure-Go `wazero` WASM plugin sandbox (with permission prompts, isolated secrets, verified marketplace downloads, and local `.zip` install), while official plugins live in [`Ciao1019/arcmd-plugins`](https://github.com/Ciao1019/arcmd-plugins) for on-demand installation so the core editor stays fast and lean. See the [plugin specification](docs/plugins.md).
 
+**Section transclusion**: Write `![[Design Notes#Architecture]]` or `![[notes/Design Notes.md#Architecture]]` on its own paragraph to embed that heading and its sub-sections read-only in place up to the next heading of the same or higher level. Typing `![[` autocompletes existing notes, and typing `#` after picking a note lists its H1–H6 headings. Embeds reflect live unsaved edits in resident documents, open the source heading or reveal the source file in one click, preserve Obsidian syntax on save, and render in Mind Map and vector PDF exports.
+
 ---
 
 ## Essential Shortcuts
