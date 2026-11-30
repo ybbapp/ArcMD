@@ -358,8 +358,10 @@ type Editor struct {
 	goalEditing bool
 	goalText    string
 	// cropper is the crop dialog (crop.go); cropImage the host's cut.
-	cropper   imageCropper
-	cropImage func(id, url string, r image.Rectangle)
+	cropper      imageCropper
+	cropImage    func(id, url string, r image.Rectangle)
+	probeImage   func(string) ImageResource
+	loadRawImage func(string) image.Image
 
 	motion          motionState
 	dragStartY      float32
@@ -761,6 +763,8 @@ type Options struct {
 	Width        float32
 	Theme        *ui.Theme
 	LoadImage    func(string) ImageResource
+	ProbeImage   func(string) ImageResource
+	TrimImages   func(keep map[string]bool) []string
 	LoadRawImage func(string) image.Image
 	// ReplaceImage selects a new file for a stable block ID. RevealImage
 	// opens its local file (or nearest existing folder) in the file manager.
@@ -1011,6 +1015,8 @@ func View(c *ui.Context, e *Editor, o Options) ui.Element {
 	e.page = pageOf(o.Page, o.Theme)
 	e.attach = o.Attach
 	e.cropImage = o.CropImage
+	e.probeImage = o.ProbeImage
+	e.loadRawImage = o.LoadRawImage
 	e.dropFiles, e.pasteImage = o.DropFiles, o.PasteImage
 	e.typewriter, e.dim, e.bindings = o.Typewriter, o.Dim, o.Bindings
 	e.onCustomizeToolbar = o.OnCustomizeToolbar
@@ -1069,6 +1075,9 @@ func View(c *ui.Context, e *Editor, o Options) ui.Element {
 		o.Resizing = true
 	}
 	e.reduceMotion = c.Preferences().ReduceMotion
+	if e.viewport <= 0 {
+		_, e.viewport = c.Size()
+	}
 	e.layoutForView(c, o)
 	e.updateMotion(c.Now(), o)
 	e.pruneBlocks()
@@ -1131,6 +1140,7 @@ func View(c *ui.Context, e *Editor, o Options) ui.Element {
 		e.surfaceReserve = reserve
 		e.stepSelectionDrag(c, scroll, reserve)
 		scroll.TrackScroll(&e.Scroll)
+		e.syncViewportImages(c, o)
 		scroll.Children(func() {
 			height := e.scrollContentHeight(o.Footer != nil)
 			// The surface and what is placed over it scroll together in one
@@ -1362,6 +1372,8 @@ func (e *Editor) layout(o Options) {
 	if o.LoadImage != nil {
 		e.loadImage = o.LoadImage
 	}
+	e.probeImage = o.ProbeImage
+	e.loadRawImage = o.LoadRawImage
 	e.readingSize, e.readingLine, e.fontFamily = o.FontSize, o.LineHeight, o.FontFamily
 	e.pageZoom = clampPageZoom(o.Zoom)
 	z := e.zoomFactor()
@@ -1674,6 +1686,8 @@ func (e *Editor) layoutOptions() Options {
 		CodeMaxHeight:   e.codeMaxHeight,
 		ImageMaxHeight:  e.imageMaxHeight,
 		LoadImage:       e.loadImage,
+		ProbeImage:      e.probeImage,
+		LoadRawImage:    e.loadRawImage,
 		LoadWhiteboard:  e.loadWhiteboard,
 		LoadNoteSection: e.loadNoteSection,
 	}
