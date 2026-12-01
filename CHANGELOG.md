@@ -2,7 +2,7 @@
 
 ## Unreleased (upstream)
 
-上游 main 在官方 v0.5.5 之后继续前进：先合入 [#124](https://github.com/Ciao1019/ArcMD/pull/124)（来自 `@GGK911`）：为内置外部空间增加「清空并隐藏」，移除全部外部文件引用并隐藏该空间，文件仍保留在原位置；随后还有评审后的加固修复。之后官方于 2026-12-02 00:42 UTC+8 提交 `release: ArcMD v0.5.6`（`8b5569d97358641b45fe23820c6feb0a92bd7055`）并打上 git 标签 `v0.5.6`，但官方尚无对应的 GitHub Release（最新仍是 [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)，ID 464091922）。本 fork 只同步 main。因此不打包新的 fork Release，也不把这些提交算进已打包的 0.2.18。
+上游 main 在官方 v0.5.5 之后继续前进：先合入 [#124](https://github.com/Ciao1019/ArcMD/pull/124)（来自 `@GGK911`）：为内置外部空间增加「清空并隐藏」，移除全部外部文件引用并隐藏该空间，文件仍保留在原位置；随后还有评审后的加固修复。之后官方于 2026-12-02 00:42 UTC+8 提交 `release: ArcMD v0.5.6`（`8b5569d97358641b45fe23820c6feb0a92bd7055`）并打上 git 标签 `v0.5.6`，但官方尚无对应的 GitHub Release（最新仍是 [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)，ID 464091922）。本次再合入官方标签 `v0.5.6` 之后的两笔未发布提交：`1e4fe7d`（2026-12-02 06:03 UTC+8）用 Go 1.27.3 gofmt 整理 `internal/i18n/en.go`；`85e8826`（2026-12-02 06:42 UTC+8）在 Windows 上于 TempDir 清理前释放 crash.log 句柄，并把 CI 测试超时提高到 15m/20m。本 fork 只同步 main。因此不打包新的 fork Release，也不把这些提交算进已打包的 0.2.18。
 
 ## 0.5.6 (upstream, tag only)
 
