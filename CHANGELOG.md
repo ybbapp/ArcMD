@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (upstream)
+
+上游 main 在官方 v0.5.5 之后合入 [#124](https://github.com/Ciao1019/ArcMD/pull/124)（来自 `@GGK911`）：为内置外部空间增加「清空并隐藏」，移除全部外部文件引用并隐藏该空间，文件仍保留在原位置；随后还有评审后的加固修复。本 fork 只同步 main。官方尚无新的 GitHub Release，因此不打包新的 fork Release，也不把这些提交算进已打包的 0.2.18。
+
 ## 0.2.18
 
 ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)（ID 464091922）。本 fork 自身已发布过 0.2.1–0.2.17，因此本包版本为 0.2.18，避免与既有 fork Release 冲突。官方 v0.5.5 标签现指向 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`。
