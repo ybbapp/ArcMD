@@ -116,10 +116,25 @@ type document struct {
 	sourceSplitVFrac           float32
 	sourcePreviewEd            *editor.Editor
 	sourcePreviewText          string
+	sourcePreviewRawBase       string
+	sourcePreviewSyncedVer     uint64
 	sourcePreviewMap           *editor.MarkdownSourceMap
 	sourcePreviewAt            time.Time
 	sourcePreviewDirty         bool
+	sourcePreviewRichAt        time.Time
+	sourcePreviewRichDirty     bool
 	sourcePreviewLine          int
+	sourcePreviewCaret         int
+	sourcePreviewBlock         string
+	sourcePreviewClickSeq      uint64
+	sourceActiveSide           sourceActiveSide
+	sourceClickPending         bool
+	previewClickPending        bool
+	sourceInRichStreak         bool
+	sourceRichReplacePending   bool
+	sourceRichReplaceText      string
+	sourceViewHeight           float32
+	sourceFlash                sourceFlashState
 	modeSwitchPending          bool
 	modeAt                     time.Time
 	// conflict is set when the file changed elsewhere while the document
@@ -241,14 +256,120 @@ func (d *document) text() string {
 		return s
 	}
 	if d.source && d.sourceInit {
+		d.flushSourcePreviewEdits(false)
 		d.noteSourceText()
-		return d.preview
+		return d.sourceEffectiveText()
 	}
 	md := editor.ExportMarkdown(d.ed.Committed())
 	if d.jsx != nil {
 		return jsx.RestoreSource(md, d.jsx.Namespace)
 	}
 	return md
+}
+
+func (d *document) activeRichEditor() *editor.Editor {
+	if d == nil {
+		return nil
+	}
+	if d.source {
+		if d.sourceSplit {
+			return d.sourcePreviewEd
+		}
+		return nil
+	}
+	return d.ed
+}
+
+func (d *document) toolbarRichEditor() *editor.Editor {
+	if d == nil {
+		return nil
+	}
+	if !d.source {
+		return d.ed
+	}
+	if d.sourceSplit && d.sourcePreviewEd != nil && d.sourceActiveSide == sourceSidePreview {
+		return d.sourcePreviewEd
+	}
+	return nil
+}
+
+func (d *document) sourceModeComposing() bool {
+	if d == nil || !d.source {
+		return false
+	}
+	if d.sourceComposing {
+		return true
+	}
+	return d.sourceSplit && d.sourcePreviewEd != nil && d.sourcePreviewEd.Composing()
+}
+
+func (d *document) sourceEffectiveText() string {
+	if d != nil && d.sourceRichReplacePending {
+		return d.sourceRichReplaceText
+	}
+	return d.preview
+}
+
+func (d *document) exportSourcePreview() string {
+	committed := d.sourcePreviewEd.Committed()
+	exported := editor.ExportMarkdown(committed)
+	if !d.sourcePreviewEd.CanUndo() && d.sourcePreviewRawBase != "" && committed.ImportSource == d.sourcePreviewRawBase {
+		if exported == d.sourcePreviewRawBase || exported == d.sourcePreviewRawBase+"\n" {
+			return d.sourcePreviewRawBase
+		}
+	}
+	return exported
+}
+
+func (d *document) flushSourcePreviewEdits(applyImmediate bool) bool {
+	if d == nil || !d.source || !d.sourceSplit || d.sourcePreviewEd == nil || d.sourcePreviewEd.Composing() {
+		if applyImmediate && d != nil && d.sourceRichReplacePending {
+			d.preview = d.sourceRichReplaceText
+			d.sourceRichReplacePending = false
+			d.sourceRichReplaceText = ""
+			d.noteSourceText()
+		}
+		return false
+	}
+	if d.sourcePreviewEd.Version() == d.sourcePreviewSyncedVer {
+		d.sourcePreviewRichDirty = false
+		if applyImmediate && d.sourceRichReplacePending {
+			d.preview = d.sourceRichReplaceText
+			d.sourceRichReplacePending = false
+			d.sourceRichReplaceText = ""
+			d.noteSourceText()
+		}
+		return false
+	}
+	exported := d.exportSourcePreview()
+	d.sourcePreviewSyncedVer = d.sourcePreviewEd.Version()
+	d.sourcePreviewText = exported
+	d.sourcePreviewDirty = false
+	d.sourcePreviewAt = time.Time{}
+	d.sourcePreviewRichDirty = false
+	d.sourcePreviewRichAt = time.Time{}
+	d.sourcePreviewMap = editor.BuildMarkdownSourceMap(exported)
+	cur := d.sourceEffectiveText()
+	changed := exported != cur
+	if changed {
+		if applyImmediate || d.sourceInRichStreak {
+			d.preview = exported
+			d.sourceRichReplacePending = false
+			d.sourceRichReplaceText = ""
+			d.sourceInRichStreak = true
+		} else {
+			d.sourceRichReplaceText = exported
+			d.sourceRichReplacePending = true
+			d.sourceInRichStreak = true
+		}
+		d.noteSourceText()
+	} else if applyImmediate && d.sourceRichReplacePending {
+		d.preview = d.sourceRichReplaceText
+		d.sourceRichReplacePending = false
+		d.sourceRichReplaceText = ""
+		d.noteSourceText()
+	}
+	return changed
 }
 
 func (d *document) initSourceBuffer(rawDisk string, richDirty bool) {
@@ -268,6 +389,9 @@ func (d *document) initSourceBuffer(rawDisk string, richDirty bool) {
 	d.sourceBaselineStale = false
 	d.sourceCaretMoved = false
 	d.sourcePlainKnown = false
+	d.sourceInRichStreak = false
+	d.sourceRichReplacePending = false
+	d.sourceRichReplaceText = ""
 }
 
 func (d *document) ensureSourceInit() {
@@ -278,10 +402,14 @@ func (d *document) ensureSourceInit() {
 }
 
 func (d *document) noteSourceText() {
-	if !d.source || !d.sourceInit || d.preview == d.sourceObserved {
+	if !d.source || !d.sourceInit {
 		return
 	}
-	d.sourceObserved = d.preview
+	cur := d.sourceEffectiveText()
+	if cur == d.sourceObserved {
+		return
+	}
+	d.sourceObserved = cur
 	d.sourceVersion++
 	d.sourcePlainKnown = false
 }
@@ -290,8 +418,9 @@ func (d *document) sourceHasPendingEdits() bool {
 	if !d.source || !d.sourceInit {
 		return false
 	}
+	d.flushSourcePreviewEdits(false)
 	d.noteSourceText()
-	return d.preview != d.sourceSynced
+	return d.sourceEffectiveText() != d.sourceSynced
 }
 
 func (d *document) committedForRead() *model.Document {
@@ -299,7 +428,10 @@ func (d *document) committedForRead() *model.Document {
 		return nil
 	}
 	if d.sourceHasPendingEdits() {
-		return editor.ImportMarkdown(d.preview)
+		if d.sourceSplit && d.sourcePreviewEd != nil && d.sourcePreviewText == d.sourceEffectiveText() {
+			return d.sourcePreviewEd.Committed()
+		}
+		return editor.ImportMarkdown(d.sourceEffectiveText())
 	}
 	return d.ed.Committed()
 }
@@ -308,16 +440,19 @@ func (d *document) sourceUsesDirectSave() bool {
 	if !d.source || !d.sourceInit {
 		return false
 	}
+	d.flushSourcePreviewEdits(false)
 	d.noteSourceText()
-	return d.preview != d.sourceSynced || d.sourceBaselineStale
+	return d.sourceEffectiveText() != d.sourceSynced || d.sourceBaselineStale
 }
 
 func (d *document) sourceDirty() bool {
+	d.flushSourcePreviewEdits(false)
 	d.noteSourceText()
+	cur := d.sourceEffectiveText()
 	if d.isArcmd() {
-		return !d.sourceSavedKnown || d.preview != d.sourceSavedText
+		return !d.sourceSavedKnown || cur != d.sourceSavedText
 	}
-	return d.preview != d.diskText
+	return cur != d.diskText
 }
 
 // syncSourceToModel commits edits made in Markdown source mode into d.ed as
@@ -328,6 +463,7 @@ func (d *document) syncSourceToModel() bool {
 		return false
 	}
 	d.waitAsyncSave()
+	d.flushSourcePreviewEdits(true)
 	d.noteSourceText()
 	changed := d.preview != d.sourceSynced
 	matchesSaved := (!d.isArcmd() && d.preview == d.diskText) || (d.isArcmd() && d.sourceSavedKnown && d.preview == d.sourceSavedText)
@@ -370,6 +506,9 @@ func (d *document) refreshSourceFromModel() {
 	if !d.source || d.ed == nil {
 		return
 	}
+	if d.sourceSplit {
+		d.releaseSourcePreview()
+	}
 	d.preview = editor.ExportMarkdown(d.ed.Committed())
 	if d.jsx != nil {
 		d.preview = jsx.RestoreSource(d.preview, d.jsx.Namespace)
@@ -377,6 +516,9 @@ func (d *document) refreshSourceFromModel() {
 	d.sourceInit = true
 	d.sourceSynced = d.preview
 	d.sourceObserved = d.preview
+	d.sourceInRichStreak = false
+	d.sourceRichReplacePending = false
+	d.sourceRichReplaceText = ""
 	d.sourceVersion++
 	d.sourcePlainKnown = false
 	if !d.modelDirty() {
@@ -724,6 +866,11 @@ func (d *document) toggleMode() {
 		return
 	}
 	d.ensureSourceInit()
+	if d.sourcePreviewEd != nil {
+		d.sourcePreviewEd.UnmarkText()
+		d.sourcePreviewEd.FlushNoteSection()
+	}
+	d.flushSourcePreviewEdits(true)
 	caret := d.sourceCaret
 	caretMoved := d.sourceCaretMoved
 	changed := d.syncSourceToModel()
@@ -861,6 +1008,12 @@ func (d *document) applyAsyncSave(res asyncSaveResult) {
 			if res.arcmd {
 				d.sourceSavedText = res.sourceText
 				d.sourceSavedKnown = true
+			} else if d.sourcePreviewEd != nil && d.sourcePreviewText == res.text {
+				d.sourcePreviewRawBase = res.text
+				d.sourcePreviewEd.Doc.ImportSource = res.text
+				if cur := d.sourcePreviewEd.Committed(); cur != d.sourcePreviewEd.Doc {
+					cur.ImportSource = res.text
+				}
 			}
 			d.justSaved = true
 			return
@@ -963,6 +1116,10 @@ func (d *document) write(force bool) error {
 		return d.loadErr
 	}
 	d.ed.FlushNoteSection()
+	if d.sourcePreviewEd != nil {
+		d.sourcePreviewEd.FlushNoteSection()
+	}
+	d.flushSourcePreviewEdits(false)
 	if !force {
 		if d.conflict {
 			return errConflict
@@ -1085,7 +1242,7 @@ func (d *document) writeSource(force bool) error {
 			return errConflict
 		}
 	}
-	rawSource := d.preview
+	rawSource := d.sourceEffectiveText()
 	arcmd := d.isArcmd()
 	var text string
 	var err error
@@ -1109,6 +1266,12 @@ func (d *document) writeSource(force bool) error {
 	if arcmd {
 		d.sourceSavedText = rawSource
 		d.sourceSavedKnown = true
+	} else if d.sourcePreviewEd != nil && d.sourcePreviewText == text {
+		d.sourcePreviewRawBase = text
+		d.sourcePreviewEd.Doc.ImportSource = text
+		if cur := d.sourcePreviewEd.Committed(); cur != d.sourcePreviewEd.Doc {
+			cur.ImportSource = text
+		}
 	}
 	d.recordVersion(before)
 	d.conflict, d.missing, d.diskNow = false, false, ""
@@ -1184,6 +1347,7 @@ func (d *document) autosaveWith(c *ui.Context, post func(func())) {
 		return
 	}
 	d.pollAsyncSave()
+	d.flushSourcePreviewEdits(false)
 	d.noteSourceText()
 	ver := d.ed.Version() + d.sourceVersion
 	if d.isWhiteboard() {
@@ -1195,7 +1359,7 @@ func (d *document) autosaveWith(c *ui.Context, post func(func())) {
 	if ver != d.version {
 		d.version, d.edited = ver, c.Now()
 	}
-	if d.saving || d.conflict || d.missing || (d.source && d.sourceComposing) || !d.dirty() || d.saveErr != nil && d.version == d.failedVersion {
+	if d.saving || d.conflict || d.missing || d.sourceModeComposing() || !d.dirty() || d.saveErr != nil && d.version == d.failedVersion {
 		return
 	}
 	if wait := autosaveDelay - c.Now().Sub(d.edited); wait > 0 {
@@ -1216,6 +1380,10 @@ func (d *document) startAsyncAutosave(post func(func())) {
 		return
 	}
 	d.ed.FlushNoteSection()
+	if d.sourcePreviewEd != nil {
+		d.sourcePreviewEd.FlushNoteSection()
+	}
+	d.flushSourcePreviewEdits(false)
 	if d.isWhiteboard() {
 		d.startAsyncWhiteboardAutosave(post)
 		return
@@ -1338,7 +1506,7 @@ func (d *document) startAsyncAutosave(post func(func())) {
 }
 
 func (d *document) startAsyncSourceAutosave(post func(func())) {
-	rawSource := d.preview
+	rawSource := d.sourceEffectiveText()
 	arcmd := d.isArcmd()
 	savedText := d.sourceSavedText
 	savedKnown := d.sourceSavedKnown
@@ -1692,10 +1860,24 @@ func (d *document) releaseSourcePreview() {
 		d.sourcePreviewEd = nil
 	}
 	d.sourcePreviewText = ""
+	d.sourcePreviewRawBase = ""
+	d.sourcePreviewSyncedVer = 0
 	d.sourcePreviewMap = nil
 	d.sourcePreviewDirty = false
 	d.sourcePreviewAt = time.Time{}
+	d.sourcePreviewRichDirty = false
+	d.sourcePreviewRichAt = time.Time{}
 	d.sourcePreviewLine = 0
+	d.sourcePreviewCaret = -1
+	d.sourcePreviewBlock = ""
+	d.sourcePreviewClickSeq = 0
+	d.sourceActiveSide = sourceSideCode
+	d.sourceClickPending = false
+	d.previewClickPending = false
+	d.sourceInRichStreak = false
+	d.sourceRichReplacePending = false
+	d.sourceRichReplaceText = ""
+	d.sourceFlash = sourceFlashState{}
 }
 
 // releaseShownImagePixels drops retained CPU RGBA buffers once GPU upload has

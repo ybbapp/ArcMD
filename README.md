@@ -262,6 +262,10 @@ CGO_ENABLED=0 GOOS=windows go build ./...
 ARCMD_SNAPSHOT=/tmp/arcmd-shots CGO_ENABLED=0 go test -run Snapshot ./internal/app
 ```
 
+## 贡献者
+
+[![Ciao1019/ArcMD on GitRanks: contributors](https://gitranks.com/badge/repo/Ciao1019/ArcMD/contributors-wall.svg?rows=5)](https://gitranks.com/repo/Ciao1019/ArcMD)
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=ciao1019%2Farcmd&type=timeline&legend=top-left">

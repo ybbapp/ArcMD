@@ -270,6 +270,10 @@ If ArcMD is useful to you, a **⭐ Star** in the top-right corner means a lot!
 
 </div>
 
+## Contributors
+
+[![Ciao1019/ArcMD on GitRanks: contributors](https://gitranks.com/badge/repo/Ciao1019/ArcMD/contributors-wall.svg?rows=5)](https://gitranks.com/repo/Ciao1019/ArcMD)
+
 ## Star History
 
 <div align="center">
