@@ -1,14 +1,26 @@
-# ArcMD 0.2.17 · ybbapp 主线版（上游官方 v0.5.4 + MDX 3.1.1 第一阶段）
+# ArcMD 0.2.18 · ybbapp 主线版（上游官方 v0.5.5 + MDX 3.1.1 第一阶段）
 
 这是 ybbapp/ArcMD:main 的正式 fork Release，真实 cmd/arcmd 主程序，macOS 13+ / Apple Silicon（arm64）。运行不需要 Node/npm/esbuild，没有内置 Node 或本地服务。
 
-本包对应上游官方 Release [v0.5.4](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.4)（ID 462423133，源码 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`），其中已包含官方 [v0.5.3](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.3)（ID 462337248）。本 fork 已发布过 0.2.1–0.2.16，因此本包版本为 0.2.17，避免版本号冲突。
+本包对应上游官方 Release [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)（ID 464091922，源码 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`）。本 fork 已发布过 0.2.1–0.2.17，因此本包版本为 0.2.18，避免版本号冲突。此前上游曾先打过标签 `v0.5.5`（`3dee150`）和 `v0.5.6`（`60a36f2`）但未发布 GitHub Release；随后上游撤回 `v0.5.6` 标签，并把相关提交并入本次官方 v0.5.5。
 
-## 上游 v0.5.4 / v0.5.3 能力（已纳入本包）
+## 上游 v0.5.5 能力（已纳入本包）
+
+- Obsidian 风格 Markdown 章节嵌入与标题补全（#110，感谢 `@imeilige`）：在独立段落使用 `![[笔记#标题]]` 等语法只读嵌入目标标题及其子章节；输入 `![[` / `#` 可补全文档与标题。
+- 每文档同名 `.assets` 专属附件目录（#108）：空间右键「附件目录」可选用「文档同名的 `.assets`」模式，粘贴、拖入、剪藏、重命名、移动、复制与废纸篓恢复均联动维护引用路径。
+- 新空间默认目录配置与文件夹一键导入（#106）：可在「设置 › 工作区」自定义新空间默认父目录，并向侧边栏或正文拖入文件夹导入。
+- Liquid Glass 菜单高亮胶囊平滑滑行与离开即清（#115，关闭 #105，感谢 `@tajiaoyezi`）：顶部「更多」面板、右键菜单、数据库与思维导图菜单等统一滑动高亮，指针离开即清除残留高亮。
+- 设置窗口与「更多」面板等 Liquid Glass 重构、隐藏收藏对齐与主题取色连续性修复（#109）。
+- Markdown 源码模式精确行级光标定位与视口居中：切入源码时按 `MarkdownSourceMap` / `SourceAnchor` 定位；若文档含 JSX 岛屿，本 fork 仍不使用 `MarkdownSourceOffset`，因为 `RestoreSource` 后的原文与 ExportMarkdown 偏移不一致。进入源码时在 ExportMarkdown 之后经 `RestoreSource` 还原 JSX/MDX 原文。
+- 长图按需解码与显示降采样、大型侧边栏文件树虚拟化、搜索缓存流式读写与零拷贝覆盖，以及标题自动改名性能优化（#112、#110）。
+- 官方发行提交还修复了 Windows 上 Settings › Appearance 密度选项需先滚动再点击的测试（`TestSidebarHeaderNewAndDensitySetting`）。
+- 源码已于 2026-12-01 合入本 fork main（合并提交 `643039d8b636e4caebcb0ed9f19e5b05f32e73a5`，第二父提交为官方 v0.5.5 标签 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`）。官方 GitHub Release v0.5.5 已于 2026-12-01 07:56 UTC+8 发布（ID 464091922），本次据此打包。官方多平台安装包与签名自动更新仅适用于上游发行；本 fork Release 仍只提供 macOS Apple Silicon（arm64）。本 fork 未写入指向 Ciao1019/ArcMD 的应用内更新源，identifier 仍为 org.ybbapp.arcmd。
+
+## 上游 v0.5.4 / v0.5.3 能力（仍纳入本包）
 
 - 本机绝对路径图片的安全只读渲染（官方 v0.5.4，`043e228`）：正文、缩略图、PDF 导出与图片交互可显示含中文、连字符、空格及字面 `%` 的绝对路径本地图片；空间相对路径仍走严格 `localImage` 边界，显示路径改用 `displayImage` / `resolveDisplayImage`。
 - 官方 v0.5.3 及此前已合入、现随 v0.5.4 一并打包的能力：缩短顶栏地址胶囊（#100）；行内 HTML 图片 / `<picture>` 回退与原生 SVG（#96）；复制为纯文本及默认可选项（#97）；可随包的 portable `style.json`、公式背景与像素对齐的 `\boxed`（#98）；块背景色在编辑 / Markdown / HTML / PDF 间往返（#99）；ray.so 风格代码卡片与平滑折叠/展开（#101）；Liquid Glass 右键与弹出菜单、启动时同步语言、白板文字焦点、级联子菜单、关闭 macOS 输入法候选框（#103）；Markdown 块之间保留并渲染显式空行（#104，关闭 #102），以及 #103/#104 的后续加固。JSX 岛屿不参与原生代码折叠与限高卡片，以免测得的内容高度被折叠卡片覆盖。
-- 源码已于 2026-11-30 合入本 fork main（合并提交 `15014fe59db03ea67f3663403d0f275a499f4393`，第二父提交为官方 v0.5.4 标签 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`）。官方 GitHub Release v0.5.3 已于 2026-11-29 20:35 UTC+8 发布（ID 462337248），v0.5.4 已于 22:48 UTC+8 发布（ID 462423133），本次据此打包最新官方 v0.5.4。官方多平台安装包与签名自动更新仅适用于上游发行；本 fork Release 仍只提供 macOS Apple Silicon（arm64）。本 fork 未写入指向 Ciao1019/ArcMD 的应用内更新源，identifier 仍为 org.ybbapp.arcmd。
+- 源码已于 2026-11-30 合入本 fork main（合并提交 `15014fe59db03ea67f3663403d0f275a499f4393`，第二父提交为官方 v0.5.4 标签 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`）。官方 GitHub Release v0.5.3 已于 2026-11-29 20:35 UTC+8 发布（ID 462337248），v0.5.4 已于 22:48 UTC+8 发布（ID 462423133），这些能力已随 0.2.17 进入本 fork，并仍纳入本包。官方多平台安装包与签名自动更新仅适用于上游发行；本 fork Release 仍只提供 macOS Apple Silicon（arm64）。本 fork 未写入指向 Ciao1019/ArcMD 的应用内更新源，identifier 仍为 org.ybbapp.arcmd。
 
 ## 上游 v0.5.2 能力（仍纳入本包）
 
@@ -95,7 +107,7 @@
 - 本 fork 在文档退场路径上同时销毁 JSX WebView（`document.close()` 调用幂等 `closeJSX()`；丢弃未保存编辑时 `replaceReferences` 也会先关闭旧文档的 JSX），避免只回收位图而留下岛屿运行时。
 - 修复反复切换 Markdown 文档、侧栏悬停预览与空间时内存持续增长的问题（#33），以及已在 0.2.4 / 0.2.5 / 0.2.6 / 0.2.7 / 0.2.8 / 0.2.9 中打包的上游 v0.2.1–v0.2.4 能力（纯 Go 矢量 PDF、原生 Mermaid、手绘白板、`\boldsymbol`、拼音搜索、Obsidian 图片嵌入，macOS 未安装楷体时避免 CoreText MobileAsset 挂起，`wazero` 插件沙箱与云端同步、三栏合并等）。
 
-## 0.2.3 起已有的阶段兼容（仍适用于 0.2.17）
+## 0.2.3 起已有的阶段兼容（仍适用于 0.2.18）
 
 编译器精确锁定 @mdx-js/mdx 3.1.1，宿主 profile 为 arcmd-mdx3-phase1，不宣称完整 MDX 3 兼容。
 
@@ -106,7 +118,7 @@
 
 ## 验收来源
 
-用户反馈 [PR #3](https://github.com/ybbapp/ArcMD/pull/3) 的 [2283afd 测试包](https://github.com/ybbapp/ArcMD/releases/tag/mdx3-phase1-2283afd) 效果可接受，并已合入 0.2.3。该测试源码为 2283afdbfe3321a5630c48e2f085fec4d5a69310。**新生成的 0.2.17 主线 ZIP 未在真实 Mac/Finder/WKWebView 验收**，不能把先前测试包验收或 0.2.3 / 0.2.4 / 0.2.5 / 0.2.6 / 0.2.7 / 0.2.8 / 0.2.9 / 0.2.10 / 0.2.11 / 0.2.12 / 0.2.13 / 0.2.14 / 0.2.15 / 0.2.16 包当作本包已实机验收。
+用户反馈 [PR #3](https://github.com/ybbapp/ArcMD/pull/3) 的 [2283afd 测试包](https://github.com/ybbapp/ArcMD/releases/tag/mdx3-phase1-2283afd) 效果可接受，并已合入 0.2.3。该测试源码为 2283afdbfe3321a5630c48e2f085fec4d5a69310。**新生成的 0.2.18 主线 ZIP 未在真实 Mac/Finder/WKWebView 验收**，不能把先前测试包验收或 0.2.3 / 0.2.4 / 0.2.5 / 0.2.6 / 0.2.7 / 0.2.8 / 0.2.9 / 0.2.10 / 0.2.11 / 0.2.12 / 0.2.13 / 0.2.14 / 0.2.15 / 0.2.16 / 0.2.17 包当作本包已实机验收。
 
 ## 安装与使用
 
@@ -115,7 +127,7 @@
 3. 可从 Finder 启动，打开本地 .mdx（空间/侧栏/系统打开均可）。先试同包 demo.mdx，再让agent改一个新文件验证动态编译。普通正文仍原生。
 4. JSX/受提升段落仍建议让 agent 或外部编辑器改原文件，再回应用重载，以便走内嵌编译器动态编译。本包已纳入上游可编辑 Markdown 源码模式（⇧⌘M /「⋯」菜单 / 命令栏）：进入源码时在 ExportMarkdown 之后经 RestoreSource 还原 JSX/MDX 原文再编辑；从源码写回前会 closeJSX 并 projectJSX，再 ReplaceDocument。源码模式支持语法高亮、查找替换、Tab 缩进与可拖拽分栏实时预览，并可将原始 Markdown 文本直接保存（避免不兼容语法被富文本重排改写）。保存还原岛屿原文，不写回 HTML；岛屿外 Markdown 在非源码保存路径上仍可能被原生序列化规范化。源码 fallback 不是 JSX 运行通过。
 5. 切主题不重载组件；重新打开/重载可重置状态。非活动Tab面板卸载，不承诺状态跨切换保留。编译/WebView/未知组件失败应显示诊断和源码，可重试；源码fallback不是成功。故意错误文件 intentional-error-unknown-component.mdx 用于检查渲染诊断。
-6. 不同目录副本和macOS旧登记可能造成“打开方式”重复条目，不能仅凭菜单确定本机副本数量。本包不主动清理用户Mac。需要恢复上一正式版可退出后重装 https://github.com/ybbapp/ArcMD/releases/tag/arcmd-v0.2.16 ，不需要删除数据。若已从 0.2.14 或更早版本升级并完成默认空间迁移，回退到更早版本前请确认数据位于 `~/.arcmd/spaces`。本包未在真实 Mac 上再次验证该迁移。
+6. 不同目录副本和macOS旧登记可能造成“打开方式”重复条目，不能仅凭菜单确定本机副本数量。本包不主动清理用户Mac。需要恢复上一正式版可退出后重装 https://github.com/ybbapp/ArcMD/releases/tag/arcmd-v0.2.17 ，不需要删除数据。若已从 0.2.14 或更早版本升级并完成默认空间迁移，回退到更早版本前请确认数据位于 `~/.arcmd/spaces`。本包未在真实 Mac 上再次验证该迁移。
 
 ## 范围与安全
 
