@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.18
+
+ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)（ID 464091922）。本 fork 自身已发布过 0.2.1–0.2.17，因此本包版本为 0.2.18，避免与既有 fork Release 冲突。官方 v0.5.5 标签现指向 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`。
+
+- 上游 0.5.5：Obsidian 风格 Markdown 章节嵌入与标题补全（#110）、每文档同名 `.assets` 附件目录（#108）、新空间默认目录与文件夹导入（#106）、Liquid Glass 菜单高亮胶囊平滑滑行与离开即清（#115）、设置窗口与「更多」面板等 Liquid Glass 重构（#109）、Markdown 源码模式精确行级光标定位，以及长图按需解码、大型侧边栏虚拟化与搜索缓存等内存/性能优化（#112）。详见下方「0.5.5 (upstream)」。源码已于 2026-12-01 合入本 fork main（合并提交 `643039d8b636e4caebcb0ed9f19e5b05f32e73a5`，第二父提交为官方 v0.5.5 标签 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`）。此前上游曾先打过标签 `v0.5.5`（`3dee150e70aa615fb36bb3927c8f03867d7b826d`）和 `v0.5.6`（`60a36f212f5a0cde195c29a1088114fffb5f201f`）但未发布 GitHub Release，本 fork 只作了 main 同步（分别是 `c8b93967ac51f40a922fb47f7afb2894fd2ac273` 与 `7961114893d1128f885ed703ce9227eb7f4e576a`）；随后上游撤回 `v0.5.6` 标签，并把相关提交并入本次官方 v0.5.5。官方 GitHub Release v0.5.5 已于 2026-12-01 07:56 UTC+8 发布（ID 464091922），故本次打包该官方 Release。官方发行提交还修复了 Windows 上 Settings › Appearance 密度选项需先滚动再点击的测试（`TestSidebarHeaderNewAndDensitySetting`）。
+- 保留既有 JSX/MDX 岛屿集成（主题跟随、内容测高、安全隔离、原始 MDX 保存）。关闭已退场文档时同时销毁 JSX WebView；HTML/EPUB Untrusted WebView、数据库 Linked View、MDZip 只读归档与 JSX 岛屿生命周期并存。进入源码模式时在 ExportMarkdown 之后经 `RestoreSource` 还原 JSX/MDX 原文；从源码写回前会 `closeJSX` 并 `projectJSX`，再 `ReplaceDocument`。导出与 `text()` 在源码缓冲已初始化时使用源码预览，否则在数据库文件之外仍经 `RestoreSource` 还原 JSX/MDX 原文；测高跳过嵌入的 JSX 岛屿与数据库块。内联 JSX 岛屿不视为 HasZoomModal，非 100% 页缩放下其 WebView 尺寸仍跟随测得内容高度，不会被额外缩放。JSX 岛屿不参与原生 ray.so 代码折叠与限高卡片。图片显示路径已改用 `displayImage` / `resolveDisplayImage`，文档链接仍走严格空间边界的 `localImage`。编译器仍精确锁定 `@mdx-js/mdx` 3.1.1 / `arcmd-mdx3-phase1`，不是完整 MDX 3。CLI 仍先处理 `--jsx-check`，再进入上游单实例锁与 `dispatchCLI`。切入源码模式时，若文档含 JSX 岛屿，仍不使用 `MarkdownSourceOffset`，因为 `RestoreSource` 后的原文与 ExportMarkdown 偏移不一致。
+- 未把上游 `mygo.json` 中指向 Ciao1019/ArcMD 的应用内更新源写入本 fork，避免安装包被更新到不含 JSX 集成的上游构建。identifier 仍为 org.ybbapp.arcmd。上游多平台安装包与应用内签名更新说明仅适用于官方发行；本 fork Release 仍只提供 macOS Apple Silicon 包。
+- 本包仅提供 macOS Apple Silicon（arm64），全包 ad-hoc 签名；未在真实 Mac 上再次验收。默认空间目录从 `~/Documents/ArcMD` 迁至 `~/.arcmd/spaces` 的行为已随 0.2.15 进入本 fork，本包未在真实 Mac 上验证该迁移。需要回退时可重装 [0.2.17](https://github.com/ybbapp/ArcMD/releases/tag/arcmd-v0.2.17)。
+
 ## 0.2.17
 
 ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.4](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.4)（ID 462423133），其中已包含官方 [v0.5.3](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.3)（ID 462337248）。本 fork 自身已发布过 0.2.1–0.2.16，因此本包版本为 0.2.17，避免与既有 fork Release 冲突。官方 v0.5.4 标签指向 `54db4dda8ba16fef57422cf17acf4e698cb2c90f`。
