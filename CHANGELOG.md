@@ -2,11 +2,18 @@
 
 ## Unreleased (upstream)
 
-上游 main 在官方 v0.5.5 之后继续前进：先合入 [#124](https://github.com/Ciao1019/ArcMD/pull/124)（来自 `@GGK911`）：为内置外部空间增加「清空并隐藏」，移除全部外部文件引用并隐藏该空间，文件仍保留在原位置；随后还有评审后的加固修复。之后官方于 2026-12-02 00:42 UTC+8 提交 `release: ArcMD v0.5.6`（`8b5569d97358641b45fe23820c6feb0a92bd7055`）并打上 git 标签 `v0.5.6`，但官方尚无对应的 GitHub Release（最新仍是 [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)，ID 464091922）。本次再合入官方标签 `v0.5.6` 之后的两笔未发布提交：`1e4fe7d`（2026-12-02 06:03 UTC+8）用 Go 1.27.3 gofmt 整理 `internal/i18n/en.go`；`85e8826`（2026-12-02 06:42 UTC+8）在 Windows 上于 TempDir 清理前释放 crash.log 句柄，并把 CI 测试超时提高到 15m/20m。本 fork 只同步 main。因此不打包新的 fork Release，也不把这些提交算进已打包的 0.2.18。
+暂无。官方 GitHub Release [v0.5.6](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.6)（ID 465606611）已于 2026-12-02 07:34 UTC+8 发布，已纳入下方 0.2.19。
 
-## 0.5.6 (upstream, tag only)
+## 0.2.19
 
-官方已在 main 打上 git 标签 `v0.5.6`（`8b5569d97358641b45fe23820c6feb0a92bd7055`，2026-12-02 00:42 UTC+8），但截至本次同步仍未发布 GitHub Release。下方为官方发行说明正文。本 fork 只同步 main，不为此打包新的 fork Release。未写入 Ciao1019/ArcMD 应用内更新源。上游多平台安装包与应用内签名更新说明仅适用于官方发行。
+ybbapp fork 正式版：在已合入的 MDX 3.1.1 第一阶段 / JSX 岛屿能力之上，打包上游官方 Release [v0.5.6](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.6)（ID 465606611，2026-12-02 07:34 UTC+8 发布）。本 fork 自身已用过 0.2.1–0.2.18，因此本包版本为 0.2.19，避免与既有 fork 版本号冲突。0.2.18 曾对应官方 v0.5.5 打好安装包，但 GitHub Release 因发布确认过期而未创建；按「两次官方 Release 之间只打包最新一次」的规则，本次发布 0.2.19，不再补发 0.2.18。
+
+- 上游 0.5.6：纯 Go 原生 Word（`.docx`）与长图片/白板 PNG 导出复制（#113）、大纲面板宽度/行高/缩进与左右位置可调（#122）、Markdown 源码分栏预览双向编辑与双向定位高亮、外部空间「清空并隐藏」（#124，感谢 `@GGK911`）、白板箭头 Excalidraw 风格吸附与绑定（#119）、`/` 斜杠菜单 Liquid Glass 级联子菜单、万级文件大工作区内存优化（#125），以及大表格启动空指针（#121）、嵌入 PDF/电子书/白板内联转全屏崩溃（#116）、富文本粘贴远程图片退化为链接（#117）等修复。详见下方「0.5.6 (upstream)」。官方先在 `8b5569d97358641b45fe23820c6feb0a92bd7055`（2026-12-02 00:42 UTC+8）提交 `release: ArcMD v0.5.6` 并打上 git 标签；随后又合入 `1e4fe7d`（Go 1.27.3 gofmt `internal/i18n/en.go`，06:03 UTC+8）与 `85e8826`（Windows 上于 TempDir 清理前释放 crash.log 句柄，CI 测试超时改为 15m/20m，06:42 UTC+8），并把官方标签 `v0.5.6` 移到 `85e8826ff7a5a284329293cdb7898ec65b3bdb93` 后发布 GitHub Release。本 fork 已在发布前将上述提交合入 main（合并提交 `bda039fdefa070af8433421caa3b405c401f3eaf`）。
+- 保留既有 JSX/MDX 岛屿集成（主题跟随、内容测高、安全隔离、原始 MDX 保存）。编译器仍精确锁定 `@mdx-js/mdx` 3.1.1 / `arcmd-mdx3-phase1`，不是完整 MDX 3。identifier 仍为 `org.ybbapp.arcmd`；未写入 Ciao1019/ArcMD 应用内更新源。切入源码模式时，若文档含 JSX 岛屿，仍不使用 `MarkdownSourceOffset`，因为 `RestoreSource` 后的原文与 ExportMarkdown 偏移不一致。
+
+## 0.5.6 (upstream)
+
+官方 GitHub Release [v0.5.6](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.6)（ID 465606611）已于 2026-12-02 07:34 UTC+8 发布。官方标签 `v0.5.6` 现指向 `85e8826ff7a5a284329293cdb7898ec65b3bdb93`（在最初的发行提交 `8b5569d97358641b45fe23820c6feb0a92bd7055` 之后，还包含 gofmt `en.go` 与 Windows crash.log / CI 超时修复）。下方为官方发行说明正文。保留既有 JSX/MDX 岛屿集成；identifier 仍为 org.ybbapp.arcmd；未写入 Ciao1019/ArcMD 应用内更新源。上游多平台安装包与应用内签名更新说明仅适用于官方发行。
 
 本版本新增 **纯 Go 原生 Word（`.docx`）导出与长图片/白板 PNG 导出复制**（[#113](https://github.com/Ciao1019/ArcMD/issues/113)）、**大纲面板宽度/行高/缩进与左右位置自定义**（[#122](https://github.com/Ciao1019/ArcMD/issues/122)）、**Markdown 源码分栏预览双向编辑与双向定位高亮**，并合入了 **外部空间「清空并隐藏」**（[#124](https://github.com/Ciao1019/ArcMD/pull/124)，感谢 `@GGK911`）；同时重构 **白板箭头 Excalidraw 风格吸附与绑定体验**（[#119](https://github.com/Ciao1019/ArcMD/issues/119)）、升级 **`/` 斜杠菜单为 Liquid Glass 级联子菜单**，完成 **万级文件大工作区内存占用深度优化**（[#125](https://github.com/Ciao1019/ArcMD/issues/125)），并修复了大表格文档启动空指针闪退（[#121](https://github.com/Ciao1019/ArcMD/issues/121)）、嵌入 PDF/电子书/白板内联转全屏崩溃（[#116](https://github.com/Ciao1019/ArcMD/issues/116)）及粘贴富文本远程图片退化为超链接（[#117](https://github.com/Ciao1019/ArcMD/issues/117)）等关键问题。
 

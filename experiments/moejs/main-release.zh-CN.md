@@ -1,10 +1,23 @@
-# ArcMD 0.2.18 · ybbapp 主线版（上游官方 v0.5.5 + MDX 3.1.1 第一阶段）
+# ArcMD 0.2.19 · ybbapp 主线版（上游官方 v0.5.6 + MDX 3.1.1 第一阶段）
 
 这是 ybbapp/ArcMD:main 的正式 fork Release，真实 cmd/arcmd 主程序，macOS 13+ / Apple Silicon（arm64）。运行不需要 Node/npm/esbuild，没有内置 Node 或本地服务。
 
-本包对应上游官方 Release [v0.5.5](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.5)（ID 464091922，源码 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`）。本 fork 已发布过 0.2.1–0.2.17，因此本包版本为 0.2.18，避免版本号冲突。此前上游曾先打过标签 `v0.5.5`（`3dee150`）和 `v0.5.6`（`60a36f2`）但未发布 GitHub Release；随后上游撤回 `v0.5.6` 标签，并把相关提交并入本次官方 v0.5.5。
+本包对应上游官方 Release [v0.5.6](https://github.com/Ciao1019/ArcMD/releases/tag/v0.5.6)（ID 465606611，官方标签现指向 `85e8826ff7a5a284329293cdb7898ec65b3bdb93`）。本 fork 已用过 0.2.1–0.2.18，因此本包版本为 0.2.19，避免版本号冲突。0.2.18 曾对应官方 v0.5.5 打好安装包，但 GitHub Release 因发布确认过期而未创建；本次按最新官方 Release 发布 0.2.19，不再补发 0.2.18。
 
-## 上游 v0.5.5 能力（已纳入本包）
+## 上游 v0.5.6 能力（已纳入本包）
+
+- 纯 Go 原生 Word（`.docx`）与长图片 / 白板 PNG 导出复制（#113）：零依赖 `.docx` 导出（含 OMML 公式），以及长图导出/复制、白板 PNG 导出/复制。
+- 大纲面板宽度、行高/缩进与左右位置可调（#122）。
+- Markdown 源码分栏预览双向编辑与双向定位高亮。
+- 外部空间「清空并隐藏」（#124，感谢 `@GGK911`）：只移除引用与运行时状态，不删除原位置文件。
+- 白板箭头吸附与绑定重构，对齐 Excalidraw 行为（#119）。
+- `/` 斜杠菜单 Liquid Glass 级联子菜单与滑动高亮胶囊；HTML / EPUB / MDZ 侧边栏悬停预览裁切与底部淡出。
+- 万级文件大工作区内存深度优化（#125）：磁盘搜索缓存 v2、预提取反向链接与标签、轻量 Markdown 文本提取、pageStyle/documentTheme 缓存。
+- 大表格虚拟化启动空指针、crash.log 与启动恢复哨兵（#121）；嵌入 PDF / 电子书 / 白板内联转全屏崩溃（#116）；富文本粘贴远程图片不再退化为链接（#117）。
+- 官方在发行提交 `8b5569d` 之后，又把标签 `v0.5.6` 移到 `85e8826`，纳入 gofmt `internal/i18n/en.go`（`1e4fe7d`）以及 Windows 上 TempDir 清理前释放 crash.log 句柄、CI 测试超时 15m/20m（`85e8826`）。
+- 源码已于 2026-12-02 合入本 fork main（合并提交 `bda039fdefa070af8433421caa3b405c401f3eaf`，第二父提交为当前官方 v0.5.6 标签 `85e8826ff7a5a284329293cdb7898ec65b3bdb93`）。官方 GitHub Release v0.5.6 已于 2026-12-02 07:34 UTC+8 发布（ID 465606611），本次据此打包。官方多平台安装包与签名自动更新仅适用于上游发行；本 fork Release 仍只提供 macOS Apple Silicon（arm64）。本 fork 未写入指向 Ciao1019/ArcMD 的应用内更新源，identifier 仍为 org.ybbapp.arcmd。
+
+## 上游 v0.5.5 能力（仍纳入本包）
 
 - Obsidian 风格 Markdown 章节嵌入与标题补全（#110，感谢 `@imeilige`）：在独立段落使用 `![[笔记#标题]]` 等语法只读嵌入目标标题及其子章节；输入 `![[` / `#` 可补全文档与标题。
 - 每文档同名 `.assets` 专属附件目录（#108）：空间右键「附件目录」可选用「文档同名的 `.assets`」模式，粘贴、拖入、剪藏、重命名、移动、复制与废纸篓恢复均联动维护引用路径。
@@ -14,7 +27,7 @@
 - Markdown 源码模式精确行级光标定位与视口居中：切入源码时按 `MarkdownSourceMap` / `SourceAnchor` 定位；若文档含 JSX 岛屿，本 fork 仍不使用 `MarkdownSourceOffset`，因为 `RestoreSource` 后的原文与 ExportMarkdown 偏移不一致。进入源码时在 ExportMarkdown 之后经 `RestoreSource` 还原 JSX/MDX 原文。
 - 长图按需解码与显示降采样、大型侧边栏文件树虚拟化、搜索缓存流式读写与零拷贝覆盖，以及标题自动改名性能优化（#112、#110）。
 - 官方发行提交还修复了 Windows 上 Settings › Appearance 密度选项需先滚动再点击的测试（`TestSidebarHeaderNewAndDensitySetting`）。
-- 源码已于 2026-12-01 合入本 fork main（合并提交 `643039d8b636e4caebcb0ed9f19e5b05f32e73a5`，第二父提交为官方 v0.5.5 标签 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`）。官方 GitHub Release v0.5.5 已于 2026-12-01 07:56 UTC+8 发布（ID 464091922），本次据此打包。官方多平台安装包与签名自动更新仅适用于上游发行；本 fork Release 仍只提供 macOS Apple Silicon（arm64）。本 fork 未写入指向 Ciao1019/ArcMD 的应用内更新源，identifier 仍为 org.ybbapp.arcmd。
+- 源码已于 2026-12-01 合入本 fork main（合并提交 `643039d8b636e4caebcb0ed9f19e5b05f32e73a5`，第二父提交为官方 v0.5.5 标签 `28acd9e5ec3775d73ae682b0e8ef6a24f635ba78`）。官方 GitHub Release v0.5.5 已于 2026-12-01 07:56 UTC+8 发布（ID 464091922）。这些能力已随当时准备的 0.2.18 源码进入本 fork，并仍纳入本包。官方多平台安装包与签名自动更新仅适用于上游发行；本 fork Release 仍只提供 macOS Apple Silicon（arm64）。本 fork 未写入指向 Ciao1019/ArcMD 的应用内更新源，identifier 仍为 org.ybbapp.arcmd。
 
 ## 上游 v0.5.4 / v0.5.3 能力（仍纳入本包）
 
@@ -107,7 +120,7 @@
 - 本 fork 在文档退场路径上同时销毁 JSX WebView（`document.close()` 调用幂等 `closeJSX()`；丢弃未保存编辑时 `replaceReferences` 也会先关闭旧文档的 JSX），避免只回收位图而留下岛屿运行时。
 - 修复反复切换 Markdown 文档、侧栏悬停预览与空间时内存持续增长的问题（#33），以及已在 0.2.4 / 0.2.5 / 0.2.6 / 0.2.7 / 0.2.8 / 0.2.9 中打包的上游 v0.2.1–v0.2.4 能力（纯 Go 矢量 PDF、原生 Mermaid、手绘白板、`\boldsymbol`、拼音搜索、Obsidian 图片嵌入，macOS 未安装楷体时避免 CoreText MobileAsset 挂起，`wazero` 插件沙箱与云端同步、三栏合并等）。
 
-## 0.2.3 起已有的阶段兼容（仍适用于 0.2.18）
+## 0.2.3 起已有的阶段兼容（仍适用于 0.2.19）
 
 编译器精确锁定 @mdx-js/mdx 3.1.1，宿主 profile 为 arcmd-mdx3-phase1，不宣称完整 MDX 3 兼容。
 
@@ -118,7 +131,7 @@
 
 ## 验收来源
 
-用户反馈 [PR #3](https://github.com/ybbapp/ArcMD/pull/3) 的 [2283afd 测试包](https://github.com/ybbapp/ArcMD/releases/tag/mdx3-phase1-2283afd) 效果可接受，并已合入 0.2.3。该测试源码为 2283afdbfe3321a5630c48e2f085fec4d5a69310。**新生成的 0.2.18 主线 ZIP 未在真实 Mac/Finder/WKWebView 验收**，不能把先前测试包验收或 0.2.3 / 0.2.4 / 0.2.5 / 0.2.6 / 0.2.7 / 0.2.8 / 0.2.9 / 0.2.10 / 0.2.11 / 0.2.12 / 0.2.13 / 0.2.14 / 0.2.15 / 0.2.16 / 0.2.17 包当作本包已实机验收。
+用户反馈 [PR #3](https://github.com/ybbapp/ArcMD/pull/3) 的 [2283afd 测试包](https://github.com/ybbapp/ArcMD/releases/tag/mdx3-phase1-2283afd) 效果可接受，并已合入 0.2.3。该测试源码为 2283afdbfe3321a5630c48e2f085fec4d5a69310。**新生成的 0.2.19 主线 ZIP 未在真实 Mac/Finder/WKWebView 验收**，不能把先前测试包验收或 0.2.3 / 0.2.4 / 0.2.5 / 0.2.6 / 0.2.7 / 0.2.8 / 0.2.9 / 0.2.10 / 0.2.11 / 0.2.12 / 0.2.13 / 0.2.14 / 0.2.15 / 0.2.16 / 0.2.17 / 0.2.18 包当作本包已实机验收。
 
 ## 安装与使用
 
